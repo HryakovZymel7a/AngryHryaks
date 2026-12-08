@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Государство Хряков — Уровень 1</title>
+  <title>Государство Хряков — Релиз 1.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Rubik+Mono+One&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Rubik+Mono+One&display=swap" rel="stylesheet">
   <style>
     * {
       box-sizing: border-box;
@@ -24,6 +24,7 @@
       overflow: hidden;
       background: #6ec6ff;
       font-family: 'Nunito', sans-serif;
+      color: #2b1810;
     }
 
     #game-canvas {
@@ -32,173 +33,344 @@
       height: 100%;
     }
 
-    /* Мультяшный HUD */
-    #hud {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
-      z-index: 10;
-    }
-
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .badge {
-      background: #ffda44;
-      color: #2b1810;
-      border: 4px solid #2b1810;
-      border-radius: 18px;
-      padding: 8px 16px;
-      font-family: 'Rubik Mono One', sans-serif;
-      font-size: clamp(12px, 3.2vw, 17px);
-      letter-spacing: 0.5px;
-      box-shadow: 0 6px 0 #2b1810, inset 0 4px 0 rgba(255, 255, 255, 0.65);
-      text-shadow: 0 2px 0 rgba(255, 255, 255, 0.5);
-    }
-
+    /* Общие кнопки с мультяшной обводкой и пружинящей физикой */
     .btn-cartoon {
       pointer-events: auto;
       cursor: pointer;
-      background: #ff6b6b;
+      background: #ff9f1a;
       color: #fff;
       border: 4px solid #2b1810;
-      border-radius: 18px;
-      padding: 8px 16px;
+      border-radius: 20px;
+      padding: 12px 22px;
       font-family: 'Rubik Mono One', sans-serif;
-      font-size: clamp(12px, 3.2vw, 16px);
-      box-shadow: 0 6px 0 #2b1810, inset 0 4px 0 rgba(255, 255, 255, 0.35);
+      font-size: clamp(13px, 3.6vw, 18px);
+      letter-spacing: 0.4px;
+      box-shadow: 0 7px 0 #2b1810, inset 0 5px 0 rgba(255, 255, 255, 0.4);
       text-shadow: 2px 2px 0 #2b1810;
-      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+      transition: transform 0.09s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.09s ease, background 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
     }
 
     .btn-cartoon:active {
-      transform: translateY(5px) scale(0.97);
+      transform: translateY(6px) scale(0.96);
       box-shadow: 0 1px 0 #2b1810, inset 0 2px 0 rgba(255, 255, 255, 0.25);
     }
 
     .btn-green {
       background: #4cd137;
-      font-size: clamp(15px, 4vw, 20px);
-      padding: 14px 28px;
-      border-radius: 22px;
-      box-shadow: 0 8px 0 #2b1810, inset 0 5px 0 rgba(255, 255, 255, 0.45);
     }
 
-    .btn-green:active {
-      transform: translateY(6px) scale(0.97);
-      box-shadow: 0 2px 0 #2b1810;
+    .btn-blue {
+      background: #00a8ff;
+    }
+
+    .btn-purple {
+      background: #9c88ff;
+    }
+
+    .btn-red {
+      background: #ff5252;
+    }
+
+    .btn-small {
+      padding: 8px 14px;
+      border-radius: 16px;
+      font-size: clamp(11px, 3vw, 15px);
+      box-shadow: 0 5px 0 #2b1810, inset 0 3px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-small:active {
+      transform: translateY(4px) scale(0.96);
+      box-shadow: 0 1px 0 #2b1810;
+    }
+
+    /* HUD во время игры */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    #hud.active {
+      display: flex;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-badge {
+      background: #ffda44;
+      color: #2b1810;
+      border: 4px solid #2b1810;
+      border-radius: 16px;
+      padding: 7px 14px;
+      font-family: 'Rubik Mono One', sans-serif;
+      font-size: clamp(11px, 3vw, 15px);
+      box-shadow: 0 5px 0 #2b1810, inset 0 3px 0 rgba(255, 255, 255, 0.65);
+      white-space: nowrap;
+    }
+
+    .pill-acorn {
+      background: #fff3b0;
     }
 
     .bottom-hint {
       align-self: center;
-      background: rgba(255, 248, 231, 0.94);
+      background: rgba(255, 249, 232, 0.95);
       color: #2b1810;
       border: 4px solid #2b1810;
-      border-radius: 20px;
-      padding: 8px 18px;
+      border-radius: 18px;
+      padding: 7px 16px;
       font-weight: 900;
-      font-size: clamp(13px, 3.4vw, 16px);
+      font-size: clamp(12px, 3.2vw, 15px);
       box-shadow: 0 5px 0 #2b1810;
       text-align: center;
-      max-width: 92vw;
-      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+      max-width: 94vw;
     }
 
-    /* Карточка победы */
-    #victory-overlay {
+    /* Оверлеи (Главное меню, Выбор уровня, Гардероб, Победа) */
+    .overlay-screen {
       position: fixed;
       inset: 0;
-      background: rgba(43, 24, 16, 0.55);
-      backdrop-filter: blur(4px);
-      display: flex;
+      display: none;
       align-items: center;
       justify-content: center;
-      padding: 20px;
-      z-index: 20;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s ease;
+      padding: 16px;
+      z-index: 25;
+      background: radial-gradient(circle at center, rgba(43, 24, 16, 0.18) 0%, rgba(43, 24, 16, 0.58) 100%);
     }
 
-    #victory-overlay.show {
-      opacity: 1;
+    .overlay-screen.active {
+      display: flex;
+    }
+
+    /* Главное меню поверх живой 3D-сцены */
+    #main-menu {
+      background: linear-gradient(180deg, rgba(43, 24, 16, 0.25) 0%, rgba(43, 24, 16, 0.05) 50%, rgba(43, 24, 16, 0.35) 100%);
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(22px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+    }
+
+    .menu-header {
+      text-align: center;
+      margin-top: 4px;
+    }
+
+    .game-logo {
+      font-family: 'Rubik Mono One', sans-serif;
+      font-size: clamp(26px, 7.5vw, 52px);
+      line-height: 1.08;
+      color: #ffda44;
+      -webkit-text-stroke: 3px #2b1810;
+      text-shadow: 0 7px 0 #2b1810, 0 12px 20px rgba(0, 0, 0, 0.35);
+      letter-spacing: 1px;
+      animation: titleFloat 2.4s ease-in-out infinite alternate;
+    }
+
+    @keyframes titleFloat {
+      from { transform: translateY(0) rotate(-1deg); }
+      to { transform: translateY(-7px) rotate(1deg); }
+    }
+
+    .menu-subtitle {
+      display: inline-block;
+      margin-top: 10px;
+      background: #fff8e7;
+      border: 4px solid #2b1810;
+      border-radius: 16px;
+      padding: 6px 16px;
+      font-weight: 900;
+      font-size: clamp(13px, 3.5vw, 17px);
+      box-shadow: 0 5px 0 #2b1810;
+    }
+
+    .menu-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 100%;
+      max-width: 340px;
+      margin-bottom: 8px;
+    }
+
+    .menu-buttons .btn-cartoon {
+      width: 100%;
+      padding: 15px 22px;
+      font-size: clamp(16px, 4.5vw, 22px);
+      border-radius: 24px;
+    }
+
+    /* Карточка-модалка для уровней, гардероба и победы */
+    .modal-panel {
+      background: linear-gradient(180deg, #fffaf0 0%, #ffeaa7 100%);
+      border: 6px solid #2b1810;
+      border-radius: 30px;
+      padding: 22px 18px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 12px 0 #2b1810, inset 0 6px 0 rgba(255, 255, 255, 0.85);
+      text-align: center;
       pointer-events: auto;
     }
 
-    .victory-card {
-      background: linear-gradient(180deg, #fff9e6 0%, #ffe8a3 100%);
-      border: 6px solid #2b1810;
-      border-radius: 32px;
-      padding: 28px 24px;
-      max-width: 400px;
-      width: 100%;
-      text-align: center;
-      box-shadow: 0 12px 0 #2b1810, inset 0 6px 0 rgba(255, 255, 255, 0.8);
-      transform: scale(0.6) rotate(-4deg);
-      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    #victory-overlay.show .victory-card {
-      transform: scale(1) rotate(0deg);
-    }
-
-    .victory-emoji {
-      font-size: 56px;
-      line-height: 1;
-      margin-bottom: 8px;
-      filter: drop-shadow(0 4px 0 #2b1810);
-      animation: bouncePig 0.8s infinite alternate ease-in-out;
-    }
-
-    @keyframes bouncePig {
-      from { transform: translateY(0) scale(1.05, 0.95); }
-      to { transform: translateY(-10px) scale(0.95, 1.05); }
-    }
-
-    .victory-title {
+    .modal-title {
       font-family: 'Rubik Mono One', sans-serif;
+      font-size: clamp(18px, 5vw, 26px);
       color: #ff9f1a;
-      font-size: clamp(22px, 6vw, 30px);
-      line-height: 1.15;
       -webkit-text-stroke: 2px #2b1810;
       text-shadow: 0 4px 0 #2b1810;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
-    .victory-sub {
-      color: #2b1810;
-      font-weight: 900;
+    /* Сетка уровней 1–10 */
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    @media (min-width: 440px) {
+      .levels-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .level-tile {
+      pointer-events: auto;
+      cursor: pointer;
+      background: #fff;
+      border: 4px solid #2b1810;
+      border-radius: 18px;
+      padding: 10px 8px;
+      box-shadow: 0 5px 0 #2b1810;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .level-tile:active:not(.locked) {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #2b1810;
+    }
+
+    .level-tile.locked {
+      background: #dcdde1;
+      opacity: 0.72;
+      cursor: not-allowed;
+    }
+
+    .level-tile.biome-forest { background: #e8f8e0; }
+    .level-tile.biome-port { background: #e3f2fd; }
+    .level-tile.biome-pirate { background: #fff3cd; }
+
+    .lvl-num {
+      font-family: 'Rubik Mono One', sans-serif;
       font-size: 16px;
-      margin-bottom: 22px;
-      line-height: 1.35;
-    }
-
-    .acorn-badge {
-      display: inline-block;
-      background: #ffda44;
-      border: 3px solid #2b1810;
-      border-radius: 14px;
-      padding: 6px 14px;
-      font-weight: 900;
       color: #2b1810;
-      margin-bottom: 18px;
-      box-shadow: 0 4px 0 #2b1810;
     }
 
+    .lvl-biome {
+      font-size: 11px;
+      font-weight: 900;
+      opacity: 0.8;
+    }
+
+    .lvl-stars {
+      font-size: 15px;
+      letter-spacing: 1px;
+    }
+
+    /* Гардероб Хряка */
+    .hats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .hat-card {
+      pointer-events: auto;
+      cursor: pointer;
+      background: #fff;
+      border: 4px solid #2b1810;
+      border-radius: 20px;
+      padding: 12px 10px;
+      box-shadow: 0 5px 0 #2b1810;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.08s ease;
+    }
+
+    .hat-card:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #2b1810;
+    }
+
+    .hat-card.equipped {
+      background: #d4fc79;
+      border-color: #2b1810;
+    }
+
+    .hat-icon {
+      font-size: 34px;
+      line-height: 1;
+    }
+
+    .hat-name {
+      font-weight: 900;
+      font-size: 14px;
+      line-height: 1.2;
+    }
+
+    .hat-status {
+      font-family: 'Rubik Mono One', sans-serif;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 12px;
+      border: 2px solid #2b1810;
+      background: #ffda44;
+    }
+
+    .hat-card.equipped .hat-status {
+      background: #4cd137;
+      color: #fff;
+      text-shadow: 1px 1px 0 #2b1810;
+    }
+
+    /* Тост-уведомление в полёте */
     #toast-msg {
       position: fixed;
-      top: 76px;
+      top: 72px;
       left: 50%;
-      transform: translateX(-50%) scale(0.8);
+      transform: translateX(-50%) scale(0.75);
       background: #ff9f1a;
       color: #fff;
       border: 4px solid #2b1810;
@@ -210,7 +382,7 @@
       box-shadow: 0 5px 0 #2b1810;
       opacity: 0;
       pointer-events: none;
-      z-index: 15;
+      z-index: 30;
       transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
       white-space: nowrap;
     }
@@ -219,28 +391,88 @@
       opacity: 1;
       transform: translateX(-50%) scale(1);
     }
+
+    .victory-stars {
+      font-size: 40px;
+      margin: 6px 0 10px;
+      filter: drop-shadow(0 4px 0 #2b1810);
+    }
+
+    .victory-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
   </style>
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
 
+  <!-- Игровой HUD -->
   <div id="hud">
-    <div class="top-bar">
-      <div class="badge" id="level-badge">УРОВЕНЬ 1 • ПОПЫТКА 1</div>
-      <button class="btn-cartoon" id="restart-btn">↻ ЗАНОВО</button>
+    <div class="hud-top">
+      <div class="hud-group">
+        <button class="btn-cartoon btn-blue btn-small" id="btn-hud-menu">☰ МЕНЮ</button>
+        <div class="pill-badge" id="hud-level-info">УР. 1 • ПОПЫТКА 1</div>
+      </div>
+      <div class="hud-group">
+        <div class="pill-badge pill-acorn" id="hud-acorns">🌰 0</div>
+        <button class="btn-cartoon btn-red btn-small" id="btn-hud-restart">↻ ЗАНОВО</button>
+      </div>
     </div>
-    <div class="bottom-hint" id="hint-box">🐷 Потяни пальцем назад и отпусти, чтобы запустить Хряка!</div>
+    <div class="bottom-hint" id="hud-hint">🐷 Потяни пальцем назад и отпусти, чтобы запустить Хряка!</div>
   </div>
 
   <div id="toast-msg">ПУЗО-РЫВОК!</div>
 
-  <div id="victory-overlay">
-    <div class="victory-card">
-      <div class="victory-emoji">🐷👑</div>
-      <div class="victory-title">ШПИОН ПОВЕРЖЕН!</div>
-      <div class="acorn-badge">🌰 Золотые Жёлуди спасены!</div>
-      <div class="victory-sub" id="victory-stats">Капибара в накладном пятаке вылетела за границу с первого раза!</div>
-      <button class="btn-cartoon btn-green" id="next-btn">ДАЛЬШЕ ➔</button>
+  <!-- Главное меню поверх живой 3D-сцены -->
+  <div id="main-menu" class="overlay-screen active">
+    <div class="menu-header">
+      <div class="game-logo">ГОСУДАРСТВО<br>ХРЯКОВ</div>
+      <div class="menu-subtitle" id="menu-acorn-bank">🌰 Запас жёлудей: 0</div>
+    </div>
+
+    <div class="menu-buttons">
+      <button class="btn-cartoon btn-green" id="btn-play">▶ ИГРАТЬ</button>
+      <button class="btn-cartoon btn-blue" id="btn-levels">🗺 УРОВНИ (1–10)</button>
+      <button class="btn-cartoon btn-purple" id="btn-wardrobe">👑 ГАРДЕРОБ</button>
+    </div>
+  </div>
+
+  <!-- Экран выбора уровней -->
+  <div id="levels-screen" class="overlay-screen">
+    <div class="modal-panel">
+      <div class="modal-title">ВЫБОР УРОВНЯ</div>
+      <div style="font-weight:900; font-size:13px;">🌲 1–3 Лес • 🚢 4–7 Порт • 🏴‍☠️ 8–10 Пиратский берег</div>
+      <div class="levels-grid" id="levels-grid"></div>
+      <button class="btn-cartoon btn-red" id="btn-levels-back">⬅ НАЗАД</button>
+    </div>
+  </div>
+
+  <!-- Экран Гардероба -->
+  <div id="wardrobe-screen" class="overlay-screen">
+    <div class="modal-panel">
+      <div class="modal-title">ГАРДЕРОБ ХРЯКА</div>
+      <div class="pill-badge pill-acorn" id="wardrobe-acorns" style="display:inline-block; margin-bottom:6px;">🌰 Доступно: 0</div>
+      <div class="hats-grid" id="hats-grid"></div>
+      <button class="btn-cartoon btn-red" id="btn-wardrobe-back">⬅ В МЕНЮ</button>
+    </div>
+  </div>
+
+  <!-- Карточка победы -->
+  <div id="victory-screen" class="overlay-screen">
+    <div class="modal-panel">
+      <div style="font-size:50px; line-height:1;">🐷👑</div>
+      <div class="modal-title" id="victory-title">ШПИОН ПОВЕРЖЕН!</div>
+      <div class="victory-stars" id="victory-stars">⭐⭐⭐</div>
+      <div class="pill-badge pill-acorn" id="victory-reward" style="display:inline-block; margin-bottom:10px;">+3 🌰 Золотых жёлудя!</div>
+      <div id="victory-desc" style="font-weight:900; font-size:15px; line-height:1.35;">Граница Государства Хряков на замке!</div>
+      <div class="victory-actions">
+        <button class="btn-cartoon btn-blue btn-small" id="btn-victory-replay">↻ ЕЩЁ РАЗ</button>
+        <button class="btn-cartoon btn-green" id="btn-victory-next">ДАЛЬШЕ ➔</button>
+      </div>
     </div>
   </div>
 
@@ -257,9 +489,54 @@
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-    // ==========================================
-    // 1. ПРОЦЕДУРНЫЙ ЗВУК (WEB AUDIO API)
-    // ==========================================
+    // =========================================================
+    // 1. СОХРАНЕНИЕ ПРОГРЕССА (LOCALSTORAGE)
+    // =========================================================
+    const STORAGE_KEY = 'hryak_state_v1_save';
+    const HATS_CATALOG = [
+      { id: 'bangs', name: 'Родная чёлка', icon: '🐷', price: 0 },
+      { id: 'mohawk', name: 'Красный ирокез', icon: '🤘', price: 6 },
+      { id: 'tricorn', name: 'Пиратская треуголка', icon: '🏴‍☠️', price: 14 },
+      { id: 'crown', name: 'Золотая корона Борова', icon: '👑', price: 24 }
+    ];
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            acorns: typeof parsed.acorns === 'number' ? parsed.acorns : 0,
+            unlockedLevel: typeof parsed.unlockedLevel === 'number' ? parsed.unlockedLevel : 1,
+            stars: parsed.stars || {},
+            ownedHats: Array.isArray(parsed.ownedHats) ? parsed.ownedHats : ['bangs'],
+            equippedHat: parsed.equippedHat || 'bangs'
+          };
+        }
+      } catch (e) {
+        console.warn('Ошибка чтения сохранения:', e);
+      }
+      return {
+        acorns: 0,
+        unlockedLevel: 1,
+        stars: {},
+        ownedHats: ['bangs'],
+        equippedHat: 'bangs'
+      };
+    }
+
+    const saveData = loadProgress();
+    function persistProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+      } catch (e) {
+        console.warn('Ошибка сохранения прогресса:', e);
+      }
+    }
+
+    // =========================================================
+    // 2. ПРОЦЕДУРНЫЙ ЗВУК (WEB AUDIO API)
+    // =========================================================
     class SoundFX {
       constructor() {
         this.ctx = null;
@@ -275,6 +552,22 @@
         }
       }
 
+      playClick() {
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(680, now + 0.06);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      }
+
       playStretch(tension) {
         this.init();
         if (!this.ctx) return;
@@ -282,49 +575,45 @@
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'triangle';
-        const baseFreq = 120 + tension * 180;
-        osc.frequency.setValueAtTime(baseFreq, now);
-        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.15, now + 0.06);
+        const f = 130 + tension * 170;
+        osc.frequency.setValueAtTime(f, now);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.15, now + 0.05);
         gain.gain.setValueAtTime(0.08, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
         osc.connect(gain).connect(this.ctx.destination);
         osc.start(now);
         osc.stop(now + 0.06);
       }
 
-      // Хрюкающий вылет из рогатки
       playOinkLaunch() {
         this.init();
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
 
-        // Свист резинки
-        const slingOsc = this.ctx.createOscillator();
-        const slingGain = this.ctx.createGain();
-        slingOsc.type = 'sine';
-        slingOsc.frequency.setValueAtTime(220, now);
-        slingOsc.frequency.exponentialRampToValueAtTime(680, now + 0.16);
-        slingGain.gain.setValueAtTime(0.22, now);
-        slingGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-        slingOsc.connect(slingGain).connect(this.ctx.destination);
-        slingOsc.start(now);
-        slingOsc.stop(now + 0.18);
+        const sling = this.ctx.createOscillator();
+        const sGain = this.ctx.createGain();
+        sling.type = 'sine';
+        sling.frequency.setValueAtTime(220, now);
+        sling.frequency.exponentialRampToValueAtTime(700, now + 0.16);
+        sGain.gain.setValueAtTime(0.22, now);
+        sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+        sling.connect(sGain).connect(this.ctx.destination);
+        sling.start(now);
+        sling.stop(now + 0.18);
 
-        // Двойное боевое хрюканье
-        [0.03, 0.17].forEach((offset, i) => {
+        [0.03, 0.16].forEach((offset, idx) => {
           const osc = this.ctx.createOscillator();
           const filter = this.ctx.createBiquadFilter();
           const gain = this.ctx.createGain();
-
           osc.type = 'sawtooth';
-          const startF = i === 0 ? 155 : 195;
-          osc.frequency.setValueAtTime(startF, now + offset);
-          osc.frequency.linearRampToValueAtTime(startF * 1.45, now + offset + 0.06);
-          osc.frequency.linearRampToValueAtTime(startF * 0.9, now + offset + 0.13);
+          const base = idx === 0 ? 150 : 190;
+          osc.frequency.setValueAtTime(base, now + offset);
+          osc.frequency.linearRampToValueAtTime(base * 1.45, now + offset + 0.06);
+          osc.frequency.linearRampToValueAtTime(base * 0.9, now + offset + 0.12);
 
           filter.type = 'bandpass';
-          filter.frequency.setValueAtTime(650, now + offset);
-          filter.Q.setValueAtTime(3.5, now + offset);
+          filter.frequency.setValueAtTime(640, now + offset);
+          filter.Q.setValueAtTime(3.2, now + offset);
 
           gain.gain.setValueAtTime(0.001, now + offset);
           gain.gain.linearRampToValueAtTime(0.28, now + offset + 0.02);
@@ -336,111 +625,110 @@
         });
       }
 
-      // Рывок пузом в воздухе
       playBellyDash() {
         this.init();
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
-
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(140, now);
-        osc.frequency.exponentialRampToValueAtTime(520, now + 0.22);
-
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(1200, now);
-
-        gain.gain.setValueAtTime(0.32, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-
-        osc.connect(filter).connect(gain).connect(this.ctx.destination);
+        osc.frequency.setValueAtTime(145, now);
+        osc.frequency.exponentialRampToValueAtTime(540, now + 0.22);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(gain).connect(this.ctx.destination);
         osc.start(now);
         osc.stop(now + 0.25);
-
-        // Смешной «поп» надувания
-        const pop = this.ctx.createOscillator();
-        const popGain = this.ctx.createGain();
-        pop.type = 'sine';
-        pop.frequency.setValueAtTime(280, now);
-        pop.frequency.exponentialRampToValueAtTime(750, now + 0.09);
-        popGain.gain.setValueAtTime(0.3, now);
-        popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-        pop.connect(popGain).connect(this.ctx.destination);
-        pop.start(now);
-        pop.stop(now + 0.1);
       }
 
-      // Шмяк пузом / удар по дереву
+      playSpringBounce() {
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(840, now + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.22);
+        osc.frequency.exponentialRampToValueAtTime(980, now + 0.34);
+        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.37);
+      }
+
+      playAcornPickup() {
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [880, 1318.5].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.065);
+          gain.gain.setValueAtTime(0.24, now + i * 0.065);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.065 + 0.18);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(now + i * 0.065);
+          osc.stop(now + i * 0.065 + 0.19);
+        });
+      }
+
       playThud(intensity = 1) {
         this.init();
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
-        const vol = Math.min(0.4, 0.12 + intensity * 0.25);
-
+        const vol = Math.min(0.4, 0.12 + intensity * 0.24);
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(135 + Math.random() * 40, now);
-        osc.frequency.exponentialRampToValueAtTime(38, now + 0.18);
-
+        osc.frequency.setValueAtTime(135 + Math.random() * 45, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.17);
         gain.gain.setValueAtTime(vol, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
-
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
         osc.connect(gain).connect(this.ctx.destination);
         osc.start(now);
         osc.stop(now + 0.19);
-
-        // Деревянный стук
-        const wood = this.ctx.createOscillator();
-        const woodGain = this.ctx.createGain();
-        wood.type = 'triangle';
-        wood.frequency.setValueAtTime(290 + Math.random() * 90, now);
-        wood.frequency.exponentialRampToValueAtTime(95, now + 0.08);
-        woodGain.gain.setValueAtTime(vol * 0.7, now);
-        woodGain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
-        wood.connect(woodGain).connect(this.ctx.destination);
-        wood.start(now);
-        wood.stop(now + 0.09);
       }
 
-      // Писк капибары при выбивании
-      playSpySqueak() {
+      playDonkeyBray() {
         this.init();
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(620, now);
-        osc.frequency.linearRampToValueAtTime(980, now + 0.08);
-        osc.frequency.exponentialRampToValueAtTime(340, now + 0.28);
-        gain.gain.setValueAtTime(0.26, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.29);
-        osc.connect(gain).connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.29);
+        // Смешное «И-А!» осла-шпиона
+        [
+          { f1: 580, f2: 740, t: 0, d: 0.14 },
+          { f1: 310, f2: 190, t: 0.16, d: 0.24 }
+        ].forEach((n) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(n.f1, now + n.t);
+          osc.frequency.linearRampToValueAtTime(n.f2, now + n.t + n.d);
+          gain.gain.setValueAtTime(0.22, now + n.t);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(now + n.t);
+          osc.stop(now + n.t + n.d + 0.01);
+        });
       }
 
-      // Фанфары победы
       playVictory() {
         this.init();
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
-        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
-        notes.forEach((freq, idx) => {
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
           const t = now + idx * 0.11;
-          const dur = idx === notes.length - 1 ? 0.55 : 0.16;
+          const dur = idx === 3 ? 0.55 : 0.16;
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(freq, t);
-
           gain.gain.setValueAtTime(0.001, t);
           gain.gain.linearRampToValueAtTime(0.28, t + 0.02);
           gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-
           osc.connect(gain).connect(this.ctx.destination);
           osc.start(t);
           osc.stop(t + dur + 0.02);
@@ -450,9 +738,9 @@
 
     const sfx = new SoundFX();
 
-    // ==========================================
-    // 2. ИНИЦИАЛИЗАЦИЯ THREE.JS СЦЕНЫ
-    // ==========================================
+    // =========================================================
+    // 3. THREE.JS СЦЕНА, СВЕТ И АДАПТИВНАЯ КАМЕРА
+    // =========================================================
     const canvas = document.getElementById('game-canvas');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -460,158 +748,254 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.1;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x74caff);
-    scene.fog = new THREE.FogExp2(0x9be0ff, 0.011);
+    scene.fog = new THREE.FogExp2(0x9be0ff, 0.0085);
 
-    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 150);
-    const baseCamPos = new THREE.Vector3(2.5, 5.2, 22.5);
-    const baseCamLook = new THREE.Vector3(2.5, 3.6, 0);
-    camera.position.copy(baseCamPos);
-    camera.lookAt(baseCamLook);
+    const SLING_X = -7.0;
+    const SLING_ORIGIN = new THREE.Vector3(SLING_X, 2.55, 0);
+    const GROUND_Y = 0;
 
-    // Адаптация камеры под портретный/альбомный экран телефона
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 220);
+    const baseCamPos = new THREE.Vector3(1.5, 5.4, 24);
+    const baseCamLook = new THREE.Vector3(1.5, 3.6, 0);
+    let currentSceneHalfSpanX = 11.5;
+    let currentSceneMidX = 1.5;
+
     function updateCameraFraming() {
-      const aspect = window.innerWidth / window.innerHeight;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const aspect = w / h;
       camera.aspect = aspect;
-      if (aspect < 1.0) {
-        const dist = THREE.MathUtils.clamp(21 / aspect, 24, 38);
-        baseCamPos.set(2.2, 5.6, dist);
-        baseCamLook.set(2.2, 3.8, 0);
-      } else {
-        baseCamPos.set(2.4, 5.0, 21.5);
-        baseCamLook.set(2.4, 3.5, 0);
-      }
       camera.updateProjectionMatrix();
-    }
-    updateCameraFraming();
 
-    // Освещение
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x5ca832, 0.95);
-    hemiLight.position.set(0, 25, 0);
+      const vFovRad = THREE.MathUtils.degToRad(camera.fov);
+      const hFovRad = 2 * Math.atan(Math.tan(vFovRad * 0.5) * aspect);
+
+      if (h > w) {
+        // Вертикальный экран телефона: отодвигаем камеру по Z и центрируем между рогаткой и башней
+        const requiredZ = currentSceneHalfSpanX / Math.tan(hFovRad * 0.5);
+        const distZ = THREE.MathUtils.clamp(requiredZ * 1.08, 28, 58);
+        baseCamPos.set(currentSceneMidX, 5.6, distZ);
+        baseCamLook.set(currentSceneMidX, 3.7, 0);
+      } else {
+        const requiredZ = currentSceneHalfSpanX / Math.tan(hFovRad * 0.5);
+        const distZ = Math.max(22.5, requiredZ * 1.03);
+        baseCamPos.set(currentSceneMidX + 0.5, 5.1, distZ);
+        baseCamLook.set(currentSceneMidX + 0.5, 3.6, 0);
+      }
+    }
+
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x65b338, 1.05);
+    hemiLight.position.set(0, 28, 0);
     scene.add(hemiLight);
 
     const dirLight = new THREE.DirectionalLight(0xfff7e0, 1.45);
-    dirLight.position.set(-8, 22, 14);
+    dirLight.position.set(-8, 24, 15);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.width = 1024;
     dirLight.shadow.mapSize.height = 1024;
     dirLight.shadow.camera.near = 2;
-    dirLight.shadow.camera.far = 55;
-    const d = 18;
-    dirLight.shadow.camera.left = -d;
-    dirLight.shadow.camera.right = d;
-    dirLight.shadow.camera.top = d;
-    dirLight.shadow.camera.bottom = -d;
+    dirLight.shadow.camera.far = 65;
+    const shadowBound = 22;
+    dirLight.shadow.camera.left = -shadowBound;
+    dirLight.shadow.camera.right = shadowBound;
+    dirLight.shadow.camera.top = shadowBound;
+    dirLight.shadow.camera.bottom = -shadowBound;
     dirLight.shadow.bias = -0.001;
     scene.add(dirLight);
 
-    // ==========================================
-    // 3. ОКРУЖЕНИЕ: ЗЕМЛЯ, ПОЛОСА ГРЯЗИ, РОГАТКА, ДЕКОР
-    // ==========================================
-    const GROUND_Y = 0;
+    // =========================================================
+    // 4. КЕШИРУЮЩИЙ ЗАГРУЗЧИК 3D-МОДЕЛЕЙ С ФОЛБЭК-ПРИМИТИВАМИ
+    // =========================================================
+    const gltfLoader = new GLTFLoader();
+    const modelCache = new Map(); // filename -> Promise<THREE.Group>
 
-    // Зелёная лужайка
-    const groundGeo = new THREE.BoxGeometry(90, 6, 26);
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x58c93a, roughness: 0.85 });
-    const ground = new THREE.Mesh(groundGeo, groundMat);
-    ground.position.set(0, -3, 0);
-    ground.receiveShadow = true;
-    scene.add(ground);
+    function createFallbackPrimitive(filename) {
+      const group = new THREE.Group();
+      const mat = (col) => new THREE.MeshStandardMaterial({ color: col, roughness: 0.65 });
 
-    // Яркая травяная кромка
-    const grassTopGeo = new THREE.BoxGeometry(90, 0.35, 26.1);
-    const grassTopMat = new THREE.MeshStandardMaterial({ color: 0x76e043, roughness: 0.75 });
-    const grassTop = new THREE.Mesh(grassTopGeo, grassTopMat);
-    grassTop.position.set(0, -0.15, 0);
-    grassTop.receiveShadow = true;
-    scene.add(grassTop);
+      if (filename.includes('hryak')) {
+        const body = new THREE.Mesh(
+          new THREE.SphereGeometry(0.88, 20, 16),
+          new THREE.MeshStandardMaterial({ color: 0xf5dec2, emissive: 0xf2d2ac, emissiveIntensity: 0.15, roughness: 0.55 })
+        );
+        const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.24, 14), mat(0xf0c7a8));
+        snout.rotation.z = -Math.PI / 2;
+        snout.position.set(0.85, -0.04, 0);
+        group.add(body, snout);
+      } else if (filename.includes('donkey')) {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.85, 0.8), mat(0x7f8fa6));
+        body.position.y = 0.42;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.65), mat(0x718093));
+        head.position.set(-0.4, 0.95, 0);
+        const ear1 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.48, 0.14), mat(0x57606f));
+        ear1.position.set(-0.3, 1.45, 0.2);
+        const ear2 = ear1.clone();
+        ear2.position.z = -0.2;
+        group.add(body, head, ear1, ear2);
+      } else if (filename.includes('barrel')) {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.0, 14), mat(0xb87434));
+        group.add(m);
+      } else if (filename.includes('cargo-container')) {
+        const col = filename.endsWith('-a.glb') ? 0xe84118 : filename.endsWith('-b.glb') ? 0x0097e6 : 0x44bd32;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.05, 1.1), mat(col));
+        group.add(m);
+      } else if (filename.includes('button-floor')) {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.22, 1.3), mat(0x353b48));
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.55, 0.18, 16), mat(0xff3f34));
+        pad.position.y = 0.16;
+        group.add(base, pad);
+      } else if (filename.includes('ramp')) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.45, 1.4), mat(0xffa801));
+        m.rotation.z = 0.32;
+        group.add(m);
+      } else if (filename.includes('cog')) {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.28, 12), mat(0x7f8fa6));
+        m.rotation.x = Math.PI / 2;
+        group.add(m);
+      } else if (filename.includes('palm') || filename.includes('tree')) {
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 2.2, 8), mat(0x8c5228));
+        trunk.position.y = 1.1;
+        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05), mat(filename.includes('palm') ? 0x4cd137 : 0x2ecc71));
+        crown.position.y = 2.4;
+        group.add(trunk, crown);
+      } else if (filename.includes('ship') || filename.includes('boat')) {
+        const hull = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.9, 1.4), mat(0x6d3b1e));
+        hull.position.y = 0.45;
+        const sail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.8, 1.1), mat(0xf5f6fa));
+        sail.position.y = 1.6;
+        group.add(hull, sail);
+      } else if (filename.includes('tent')) {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(1.2, 1.5, 5), mat(0xe1b12c));
+        cone.position.y = 0.75;
+        group.add(cone);
+      } else {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.0, 1.0), mat(0xd99b52));
+        group.add(m);
+      }
 
-    // Полоса грязи у границы (где стоят вражеские укрепления)
-    const mudGeo = new THREE.BoxGeometry(16, 0.14, 7.5);
-    const mudMat = new THREE.MeshStandardMaterial({ color: 0x6e4427, roughness: 0.95 });
-    const mudStrip = new THREE.Mesh(mudGeo, mudMat);
-    mudStrip.position.set(8.5, 0.03, 0);
-    mudStrip.receiveShadow = true;
-    scene.add(mudStrip);
-
-    // Лужицы грязи для сочности
-    const puddleMat = new THREE.MeshStandardMaterial({ color: 0x4f2f19, roughness: 0.35 });
-    [
-      [4.2, 0.11, 1.8, 1.3],
-      [11.8, 0.11, -1.6, 1.6],
-      [7.4, 0.11, 2.3, 1.1]
-    ].forEach(([px, py, pz, r]) => {
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.1, 0.05, 16), puddleMat);
-      p.position.set(px, py, pz);
-      p.receiveShadow = true;
-      scene.add(p);
-    });
-
-    // Мультяшные холмы на заднем плане
-    const hillMat = new THREE.MeshStandardMaterial({ color: 0x48b332, roughness: 0.9 });
-    [
-      [-14, -1, -11, 8],
-      [0, -1.5, -13, 10],
-      [15, -0.8, -11, 8.5]
-    ].forEach(([hx, hy, hz, r]) => {
-      const hill = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), hillMat);
-      hill.position.set(hx, hy, hz);
-      hill.scale.set(1.4, 0.65, 0.6);
-      scene.add(hill);
-    });
-
-    // Пушистые облака
-    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
-    const clouds = [];
-    function createCloud(x, y, z, scale = 1) {
-      const g = new THREE.Group();
-      const parts = [
-        [0, 0, 0, 1.2],
-        [-1.0, -0.2, 0.1, 0.9],
-        [1.0, -0.15, -0.1, 0.95],
-        [0.3, 0.45, 0, 0.85]
-      ];
-      parts.forEach(([cx, cy, cz, r]) => {
-        const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), cloudMat);
-        m.position.set(cx, cy, cz);
-        g.add(m);
+      group.traverse((c) => {
+        if (c.isMesh) {
+          c.castShadow = true;
+          c.receiveShadow = true;
+        }
       });
-      g.position.set(x, y, z);
-      g.scale.setScalar(scale);
-      scene.add(g);
-      clouds.push(g);
+      return group;
     }
-    createCloud(-10, 11.5, -10, 1.2);
-    createCloud(2, 13, -12, 1.4);
-    createCloud(13, 11, -9, 1.1);
 
-    // Пограничный столбик Государства Хряков
-    const postGroup = new THREE.Group();
-    const postWood = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.14, 0.16, 2.2, 10),
-      new THREE.MeshStandardMaterial({ color: 0x8c5228, roughness: 0.8 })
-    );
-    postWood.position.y = 1.1;
-    postWood.castShadow = true;
-    const signBoard = new THREE.Mesh(
-      new THREE.BoxGeometry(1.35, 0.65, 0.14),
-      new THREE.MeshStandardMaterial({ color: 0xffda44, roughness: 0.6 })
-    );
-    signBoard.position.set(0, 1.85, 0.1);
-    signBoard.rotation.z = -0.08;
-    signBoard.castShadow = true;
-    postGroup.add(postWood, signBoard);
-    postGroup.position.set(-2.3, 0, -1.6);
-    scene.add(postGroup);
+    function loadModelTemplate(filename) {
+      if (modelCache.has(filename)) {
+        return modelCache.get(filename);
+      }
 
-    // Деревянная рогатка слева
-    const SLING_ORIGIN = new THREE.Vector3(-6.2, 2.55, 0);
+      const promise = new Promise((resolve) => {
+        gltfLoader.load(
+          `./models/${filename}`,
+          (gltf) => {
+            const root = gltf.scene;
+            root.traverse((child) => {
+              if (child.isMesh) {
+                child.castShadow = true;
+                child.receiveShadow = true;
+              }
+            });
+            resolve(root);
+          },
+          undefined,
+          () => {
+            console.warn(`Модель ./models/${filename} не найдена — применён примитив-заглушка.`);
+            resolve(createFallbackPrimitive(filename));
+          }
+        );
+      });
+
+      modelCache.set(filename, promise);
+      return promise;
+    }
+
+    // Создаёт контейнер и асинхронно подставляет модель с нужным размером/центрированием (пока грузится — показывает фолбэк)
+    function spawnModelAsync(filename, options = {}) {
+      const {
+        targetMaxDim = null,
+        targetSize = null, // {x, y, z}
+        centerAnchor = 'center', // 'center' | 'bottom'
+        rotY = 0,
+        rotX = 0,
+        rotZ = 0,
+        onReady = null
+      } = options;
+
+      const wrapper = new THREE.Group();
+      const tempFallback = createFallbackPrimitive(filename);
+      if (targetSize) {
+        const fb = new THREE.Box3().setFromObject(tempFallback);
+        const fs = new THREE.Vector3();
+        fb.getSize(fs);
+        tempFallback.scale.set(
+          targetSize.x / (fs.x || 1),
+          targetSize.y / (fs.y || 1),
+          targetSize.z / (fs.z || 1)
+        );
+      } else if (targetMaxDim) {
+        const fb = new THREE.Box3().setFromObject(tempFallback);
+        const fs = new THREE.Vector3();
+        fb.getSize(fs);
+        const m = Math.max(fs.x, fs.y, fs.z) || 1;
+        tempFallback.scale.setScalar(targetMaxDim / m);
+      }
+      wrapper.add(tempFallback);
+
+      loadModelTemplate(filename).then((template) => {
+        const clone = template.clone(true);
+        const inner = new THREE.Group();
+        inner.rotation.set(rotX, rotY, rotZ);
+        inner.add(clone);
+
+        // Вычисляем bounding box после поворота
+        inner.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(inner);
+        const size = new THREE.Vector3();
+        const center = new THREE.Vector3();
+        box.getSize(size);
+        box.getCenter(center);
+
+        // Центрируем по X и Z; по Y — либо по центру, либо ставим основанием на Y=0
+        clone.position.x -= center.x;
+        clone.position.z -= center.z;
+        if (centerAnchor === 'bottom') {
+          clone.position.y -= box.min.y;
+        } else {
+          clone.position.y -= center.y;
+        }
+
+        if (targetSize) {
+          inner.scale.set(
+            targetSize.x / (size.x || 1),
+            targetSize.y / (size.y || 1),
+            targetSize.z / (size.z || 1)
+          );
+        } else if (targetMaxDim) {
+          const maxDim = Math.max(size.x, size.y, size.z) || 1;
+          inner.scale.setScalar(targetMaxDim / maxDim);
+        }
+
+        wrapper.remove(tempFallback);
+        wrapper.add(inner);
+        if (onReady) onReady(inner, clone);
+      });
+
+      return wrapper;
+    }
+
+    // =========================================================
+    // 5. РОГАТКА, ТРАЕКТОРИЯ И ГЕРОЙ (HRYAK.GLB + ГАРДЕРОБ)
+    // =========================================================
+    const darkOutlineMat = new THREE.MeshBasicMaterial({ color: 0x2b1810, side: THREE.BackSide });
     const slingshotGroup = new THREE.Group();
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c431d, roughness: 0.78 });
-    const darkOutlineMat = new THREE.MeshBasicMaterial({ color: 0x2b1810, side: THREE.BackSide });
 
     function addOutlinedMesh(parent, geo, mat, pos, rot = [0, 0, 0], outlineScale = 1.07) {
       const mesh = new THREE.Mesh(geo, mat);
@@ -629,14 +1013,11 @@
       return mesh;
     }
 
-    // Основание рогатки
-    addOutlinedMesh(slingshotGroup, new THREE.CylinderGeometry(0.28, 0.36, 1.6, 12), woodMat, [-6.2, 0.8, 0]);
-    // Левый и правый рога (по Z)
-    addOutlinedMesh(slingshotGroup, new THREE.CylinderGeometry(0.18, 0.24, 1.5, 12), woodMat, [-6.2, 2.05, 0.55], [0.35, 0, 0]);
-    addOutlinedMesh(slingshotGroup, new THREE.CylinderGeometry(0.18, 0.24, 1.5, 12), woodMat, [-6.2, 2.05, -0.55], [-0.35, 0, 0]);
+    addOutlinedMesh(slingshotGroup, new THREE.CylinderGeometry(0.28, 0.36, 1.6, 12), woodMat, [SLING_X, 0.8, 0]);
+    addOutlinedMesh(slingshotGroup, new THREE.CylinderGeometry(0.18, 0.24, 1.5, 12), woodMat, [SLING_X, 2.05, 0.55], [0.35, 0, 0]);
+    addOutlinedMesh(slingshotGroup, new THREE.CylinderGeometry(0.18, 0.24, 1.5, 12), woodMat, [SLING_X, 2.05, -0.55], [-0.35, 0, 0]);
     scene.add(slingshotGroup);
 
-    // Резинки рогатки (2 цилиндра от рогов до хряка)
     const bandMat = new THREE.MeshStandardMaterial({ color: 0x2b1810, roughness: 0.5 });
     const bandGeo = new THREE.CylinderGeometry(0.065, 0.065, 1, 8);
     bandGeo.translate(0, 0.5, 0);
@@ -646,147 +1027,140 @@
     const rightBand = new THREE.Mesh(bandGeo, bandMat);
     scene.add(leftBand, rightBand);
 
-    const leftForkTip = new THREE.Vector3(-6.2, 2.65, 0.78);
-    const rightForkTip = new THREE.Vector3(-6.2, 2.65, -0.78);
+    const leftForkTip = new THREE.Vector3(SLING_X, 2.65, 0.78);
+    const rightForkTip = new THREE.Vector3(SLING_X, 2.65, -0.78);
 
     function updateSlingshotBands(targetPos, visible = true) {
       leftBand.visible = visible;
       rightBand.visible = visible;
       if (!visible) return;
-
       leftBand.position.copy(leftForkTip);
       leftBand.lookAt(targetPos);
       leftBand.scale.set(1, 1, leftForkTip.distanceTo(targetPos));
-
       rightBand.position.copy(rightForkTip);
       rightBand.lookAt(targetPos);
       rightBand.scale.set(1, 1, rightForkTip.distanceTo(targetPos));
     }
 
-    // ==========================================
-    // 4. ГЕРОЙ: КРУГЛЫЙ МЕМНЫЙ ХРЯК-КАРТОШКА (./models/hryak.glb + ЗАГЛУШКА + 3D-ГЛАЗА)
-    // ==========================================
+    // Герой Хряк
     const pigRoot = new THREE.Group();
     pigRoot.position.copy(SLING_ORIGIN);
     scene.add(pigRoot);
 
-    // Контейнер для сквош-и-стретч анимации
     const pigSquashGroup = new THREE.Group();
     pigRoot.add(pigSquashGroup);
 
-    // Коренастая круглая картофельная заглушка пока модель грузится
-    const placeholderGroup = new THREE.Group();
-    const placeholderBody = new THREE.Mesh(
-      new THREE.SphereGeometry(0.95, 24, 20),
-      new THREE.MeshStandardMaterial({ color: 0xff8da1, roughness: 0.45 })
-    );
-    // Сжата по длине (X) и раздута по ширине/высоте (Y, Z), как толстая картошка!
-    placeholderBody.scale.set(0.84, 1.08, 1.12);
-    placeholderBody.castShadow = true;
+    // Контейнер для головных уборов из Гардероба
+    const hatMount = new THREE.Group();
+    hatMount.position.set(0.05, 0.76, 0);
+    pigSquashGroup.add(hatMount);
 
-    const placeholderSnout = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.28, 0.32, 0.22, 16),
-      new THREE.MeshStandardMaterial({ color: 0xff6b8b, roughness: 0.4 })
-    );
-    placeholderSnout.rotation.z = -Math.PI / 2;
-    placeholderSnout.position.set(0.78, -0.04, 0);
-    placeholderGroup.add(placeholderBody, placeholderSnout);
-    pigSquashGroup.add(placeholderGroup);
+    function buildHatMesh(hatId) {
+      while (hatMount.children.length > 0) {
+        hatMount.remove(hatMount.children[0]);
+      }
+      if (hatId === 'bangs') {
+        // Родная чёлка остаётся на самой модели hryak.glb
+        return;
+      }
 
-    // Выразительные 3D-глаза поверх морды (белые сферы с чёрными зрачками)
-    const eyesGroup = new THREE.Group();
-    const eyeWhiteGeo = new THREE.SphereGeometry(0.23, 18, 16);
-    const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
-    const pupilGeo = new THREE.SphereGeometry(0.115, 14, 12);
-    const pupilMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
-    const eyeOutlineGeo = new THREE.SphereGeometry(0.255, 18, 16);
+      if (hatId === 'mohawk') {
+        // Яркий красный ирокез из 5 шипов вдоль макушки
+        const redMat = new THREE.MeshStandardMaterial({ color: 0xff2e4c, roughness: 0.35 });
+        for (let i = 0; i < 5; i++) {
+          const spike = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.44, 10), redMat);
+          const xOff = -0.35 + i * 0.18;
+          spike.position.set(xOff, 0.14, 0);
+          spike.rotation.z = -0.25 + (i - 2) * 0.12;
+          spike.castShadow = true;
+          hatMount.add(spike);
+        }
+      } else if (hatId === 'tricorn') {
+        // Пиратская треуголка с золотой окантовкой и черепом-эмблемой
+        const hatMat = new THREE.MeshStandardMaterial({ color: 0x262220, roughness: 0.7 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd32a, metalness: 0.35, roughness: 0.3 });
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.28, 16), hatMat);
+        crown.position.y = 0.12;
+        hatMount.add(crown);
 
-    function makeGooglyEye(zOffset) {
-      const eyeHolder = new THREE.Group();
-      eyeHolder.position.set(0.56, 0.34, zOffset);
+        for (let i = 0; i < 3; i++) {
+          const angle = (i * Math.PI * 2) / 3;
+          const flap = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.24, 0.08), hatMat);
+          flap.position.set(Math.cos(angle) * 0.34, 0.12, Math.sin(angle) * 0.34);
+          flap.rotation.y = -angle + Math.PI / 2;
+          flap.rotation.x = 0.22;
+          hatMount.add(flap);
+        }
+        const emblem = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), goldMat);
+        emblem.position.set(0.38, 0.15, 0);
+        hatMount.add(emblem);
+      } else if (hatId === 'crown') {
+        // Золотая корона Борова с рубинами
+        const goldMat = new THREE.MeshStandardMaterial({
+          color: 0xffd32a,
+          emissive: 0xff9f1a,
+          emissiveIntensity: 0.18,
+          metalness: 0.4,
+          roughness: 0.25
+        });
+        const gemMat = new THREE.MeshStandardMaterial({ color: 0xff2e4c, roughness: 0.2 });
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.32, 0.22, 16), goldMat);
+        base.position.y = 0.1;
+        hatMount.add(base);
 
-      const white = new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat);
-      const outline = new THREE.Mesh(eyeOutlineGeo, darkOutlineMat);
-      const pupil = new THREE.Mesh(pupilGeo, pupilMat);
-      pupil.position.set(0.155, 0.02, 0);
+        const spikes = 6;
+        for (let i = 0; i < spikes; i++) {
+          const a = (i / spikes) * Math.PI * 2;
+          const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.22, 8), goldMat);
+          tooth.position.set(Math.cos(a) * 0.32, 0.28, Math.sin(a) * 0.32);
+          hatMount.add(tooth);
 
-      eyeHolder.add(white, outline, pupil);
-      eyesGroup.add(eyeHolder);
-      return { holder: eyeHolder, pupil };
+          const gem = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), gemMat);
+          gem.position.set(Math.cos(a) * 0.35, 0.1, Math.sin(a) * 0.35);
+          hatMount.add(gem);
+        }
+      }
     }
 
-    const leftEye = makeGooglyEye(0.31);
-    const rightEye = makeGooglyEye(-0.31);
-    pigSquashGroup.add(eyesGroup);
-
-    // Загрузка ./models/hryak.glb
-    const gltfLoader = new GLTFLoader();
-    gltfLoader.load(
-      './models/hryak.glb',
-      (gltf) => {
-        const model = gltf.scene;
-
-        // Включаем тени для всех мешей модели
-        model.traverse((child) => {
+    // Загружаем модель hryak.glb БЕЗ изменения пропорций и БЕЗ накладных белых глаз,
+    // осветляя материалы до тёплого светло-бежевого оттенка (emissive ~0.15)
+    const pigModelHolder = spawnModelAsync('hryak.glb', {
+      targetMaxDim: 1.9,
+      centerAnchor: 'center',
+      rotY: Math.PI / 2,
+      onReady: (inner) => {
+        const warmBeigeTint = new THREE.Color(0xfff1dc);
+        const warmBeigeEmissive = new THREE.Color(0xf5d6b3);
+        inner.traverse((child) => {
           if (child.isMesh) {
-            child.castShadow = true;
-            child.receiveShadow = true;
+            const mats = Array.isArray(child.material) ? child.material : [child.material];
+            mats.forEach((mat) => {
+              if (!mat) return;
+              if (mat.color) {
+                mat.color.lerp(warmBeigeTint, 0.42);
+                mat.color.multiplyScalar(1.12);
+              }
+              if ('emissive' in mat) {
+                mat.emissive.copy(warmBeigeEmissive);
+                mat.emissiveIntensity = 0.15;
+              }
+              if ('roughness' in mat) {
+                mat.roughness = Math.min(mat.roughness, 0.78);
+              }
+              mat.needsUpdate = true;
+            });
           }
         });
 
-        // Вычисляем исходные габариты для центрирования и базового масштаба
-        const box = new THREE.Box3().setFromObject(model);
-        const size = new THREE.Vector3();
-        const center = new THREE.Vector3();
-        box.getSize(size);
-        box.getCenter(center);
-
-        const maxDim = Math.max(size.x, size.y, size.z) || 1;
-        const baseScale = 1.95 / maxDim;
-
-        // Центрируем модель в (0,0,0) и поворачиваем носом вправо (+X)
-        const orientedModel = new THREE.Group();
-        model.position.sub(center);
-        orientedModel.add(model);
-        // Стандартный glTF смотрит по +Z -> поворачиваем на +PI/2 вокруг Y, чтобы смотрел носом вправо (+X)
-        orientedModel.rotation.y = Math.PI / 2;
-
-        // Оборачиваем в контейнер пропорций «Мемная толстая картошка»:
-        // После поворота носом по +X:
-        // ось X — длина хряка (уменьшаем на 38% -> 0.62)
-        // ось Y — высота хряка (раздуваем на 20% -> 1.20)
-        // ось Z — ширина хряка (раздуваем на 20% -> 1.20)
-        const potatoWrapper = new THREE.Group();
-        potatoWrapper.add(orientedModel);
-        potatoWrapper.scale.set(
-          baseScale * 0.62,
-          baseScale * 1.20,
-          baseScale * 1.20
-        );
-
-        // Пересчитываем переднюю точку морды после сплющивания в картошку,
-        // чтобы 3D-глаза сидели ровно поверх морды и не тонули в пухлых щеках
-        potatoWrapper.updateMatrixWorld(true);
-        const scaledBox = new THREE.Box3().setFromObject(potatoWrapper);
-        const frontX = scaledBox.max.x * 0.72;
-        const eyeY = scaledBox.max.y * 0.32;
-        const eyeZ = Math.min(0.36, (scaledBox.max.z - scaledBox.min.z) * 0.23);
-
-        leftEye.holder.position.set(frontX, eyeY, eyeZ);
-        rightEye.holder.position.set(frontX, eyeY, -eyeZ);
-
-        pigSquashGroup.remove(placeholderGroup);
-        pigSquashGroup.add(potatoWrapper);
-      },
-      undefined,
-      (err) => {
-        console.warn('Не удалось загрузить ./models/hryak.glb, используется круглая картофельная заглушка:', err);
+        // Подгоняем точку крепления шляпы строго под верхнюю точку модели
+        const box = new THREE.Box3().setFromObject(inner);
+        hatMount.position.set(0.04, box.max.y - 0.08, 0);
       }
-    );
+    });
+    pigSquashGroup.add(pigModelHolder);
+    buildHatMesh(saveData.equippedHat);
 
-    // ==========================================
-    // 5. ПУНКТИРНАЯ ТРАЕКТОРИЯ ИЗ БЕЛЫХ ШАРИКОВ
-    // ==========================================
+    // Пунктирная траектория
     const DOTS_COUNT = 22;
     const trajectoryDots = [];
     const dotGeo = new THREE.SphereGeometry(0.13, 10, 10);
@@ -795,11 +1169,8 @@
 
     for (let i = 0; i < DOTS_COUNT; i++) {
       const g = new THREE.Group();
-      const inner = new THREE.Mesh(dotGeo, dotMat);
-      const border = new THREE.Mesh(dotBorderGeo, darkOutlineMat);
-      g.add(inner, border);
-      const s = 1 - (i / DOTS_COUNT) * 0.55;
-      g.scale.setScalar(s);
+      g.add(new THREE.Mesh(dotGeo, dotMat), new THREE.Mesh(dotBorderGeo, darkOutlineMat));
+      g.scale.setScalar(1 - (i / DOTS_COUNT) * 0.55);
       g.visible = false;
       scene.add(g);
       trajectoryDots.push(g);
@@ -809,22 +1180,21 @@
       for (const d of trajectoryDots) d.visible = false;
     }
 
-    // ==========================================
-    // 6. ЧАСТИЦЫ И ЭФФЕКТЫ СОЧНОСТИ
-    // ==========================================
+    // =========================================================
+    // 6. ЧАСТИЦЫ И ТРЯСКА КАМЕРЫ
+    // =========================================================
     const particles = [];
     const particleGeo = new THREE.BoxGeometry(0.24, 0.24, 0.24);
 
     function spawnParticles(pos, colorHex, count = 14, speed = 7) {
-      const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.6 });
+      const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.55 });
       for (let i = 0; i < count; i++) {
         const mesh = new THREE.Mesh(particleGeo, mat);
         mesh.position.copy(pos);
         mesh.position.x += (Math.random() - 0.5) * 0.6;
         mesh.position.y += (Math.random() - 0.5) * 0.6;
         mesh.position.z += (Math.random() - 0.5) * 0.6;
-        const s = 0.5 + Math.random() * 0.9;
-        mesh.scale.setScalar(s);
+        mesh.scale.setScalar(0.5 + Math.random() * 0.9);
         scene.add(mesh);
 
         particles.push({
@@ -839,8 +1209,7 @@
             (Math.random() - 0.5) * 14,
             (Math.random() - 0.5) * 14
           ),
-          life: 0.55 + Math.random() * 0.35,
-          maxLife: 0.9
+          life: 0.55 + Math.random() * 0.35
         });
       }
     }
@@ -852,119 +1221,480 @@
       shakeTime = Math.max(shakeTime, duration);
     }
 
-    // ==========================================
-    // 7. БАШНЯ ИЗ БЛОКОВ И ШПИОН (КАПИБАРА В ПЯТАКЕ)
-    // ==========================================
-    const levelObjectsGroup = new THREE.Group();
-    scene.add(levelObjectsGroup);
+    // =========================================================
+    // 7. КОНСТРУКТОР 10 УРОВНЕЙ В 3 БИОМАХ
+    // =========================================================
+    // Блок: { x, y, w, h, d, model, mass, rotY }
+    // Враг: { x, y }
+    // Батут: { x, y } -> button-floor-square-small.glb
+    // Трамплин: { x, y } -> ramp-wide.glb
+    // Шестерёнка: { x, y, r } -> cog-a.glb
+    // Жёлудь: [x, y]
+    const LEVELS = [
+      // === БИОМ 1: ЛЕСНАЯ ГРАНИЦА (Уровни 1–3) ===
+      {
+        id: 1,
+        biome: 'forest',
+        biomeName: '🌲 Лесная граница',
+        title: 'Пост у околицы',
+        blocks: [
+          { x: 7.4, y: 0.6, w: 0.95, h: 1.2, d: 1.1, model: 'barrel.glb', mass: 1.5 },
+          { x: 9.4, y: 0.6, w: 0.95, h: 1.2, d: 1.1, model: 'barrel.glb', mass: 1.5 },
+          { x: 8.4, y: 1.55, w: 2.9, h: 0.7, d: 1.3, model: 'building-structure.glb', mass: 2.0 },
+          { x: 6.2, y: 0.55, w: 0.9, h: 1.1, d: 1.0, model: 'barrel.glb', mass: 1.3 }
+        ],
+        enemies: [
+          { x: 8.4, y: 1.9 }
+        ],
+        trampolines: [],
+        ramps: [],
+        cogs: [],
+        acorns: [[0.5, 5.2], [4.2, 6.2], [8.4, 4.4]]
+      },
+      {
+        id: 2,
+        biome: 'forest',
+        biomeName: '🌲 Лесная граница',
+        title: 'Двойной дозор',
+        blocks: [
+          { x: 6.8, y: 0.6, w: 0.95, h: 1.2, d: 1.1, model: 'barrel.glb', mass: 1.5 },
+          { x: 8.4, y: 0.6, w: 0.95, h: 1.2, d: 1.1, model: 'barrel.glb', mass: 1.5 },
+          { x: 10.2, y: 0.6, w: 0.95, h: 1.2, d: 1.1, model: 'barrel.glb', mass: 1.5 },
+          { x: 7.6, y: 1.55, w: 2.4, h: 0.7, d: 1.3, model: 'building-structure.glb', mass: 1.9 },
+          { x: 9.8, y: 1.8, w: 0.95, h: 1.2, d: 1.1, model: 'barrel.glb', mass: 1.4 }
+        ],
+        enemies: [
+          { x: 7.4, y: 1.9 },
+          { x: 9.8, y: 2.4 }
+        ],
+        trampolines: [],
+        ramps: [],
+        cogs: [],
+        acorns: [[1.0, 4.5], [4.8, 5.5], [10.4, 4.8]]
+      },
+      {
+        id: 3,
+        biome: 'forest',
+        biomeName: '🌲 Лесная граница',
+        title: 'Лесной форпост',
+        blocks: [
+          { x: 5.8, y: 0.65, w: 1.1, h: 1.3, d: 1.2, model: 'fence.glb', mass: 1.2 },
+          { x: 7.4, y: 0.6, w: 0.95, h: 1.2, d: 1.1, model: 'barrel.glb', mass: 1.5 },
+          { x: 9.4, y: 0.6, w: 0.95, h: 1.2, d: 1.1, model: 'barrel.glb', mass: 1.5 },
+          { x: 8.4, y: 1.55, w: 2.8, h: 0.7, d: 1.3, model: 'building-structure.glb', mass: 2.0 },
+          { x: 8.4, y: 2.5, w: 0.95, h: 1.2, d: 1.1, model: 'barrel.glb', mass: 1.4 },
+          { x: 8.4, y: 3.45, w: 2.3, h: 0.7, d: 1.2, model: 'building-structure.glb', mass: 1.7 }
+        ],
+        enemies: [
+          { x: 7.1, y: 1.9 },
+          { x: 8.4, y: 3.8 }
+        ],
+        trampolines: [],
+        ramps: [],
+        cogs: [],
+        acorns: [[0.2, 5.6], [4.5, 6.8], [8.4, 5.6]]
+      },
 
-    let blocks = [];
-    let spy = null;
+      // === БИОМ 2: ГРУЗОВОЙ ПОРТ (Уровни 4–7) ===
+      {
+        id: 4,
+        biome: 'port',
+        biomeName: '🚢 Грузовой порт',
+        title: 'Контейнерный батут',
+        blocks: [
+          { x: 8.2, y: 0.6, w: 2.4, h: 1.2, d: 1.2, model: 'cargo-container-a.glb', mass: 2.4 },
+          { x: 8.2, y: 1.8, w: 2.4, h: 1.2, d: 1.2, model: 'cargo-container-b.glb', mass: 2.2 },
+          { x: 10.6, y: 0.6, w: 1.4, h: 1.2, d: 1.2, model: 'cargo-pile-a.glb', mass: 1.8 }
+        ],
+        enemies: [
+          { x: 8.2, y: 2.4 },
+          { x: 10.6, y: 1.2 }
+        ],
+        trampolines: [
+          { x: 1.8, y: 0.15 }
+        ],
+        ramps: [],
+        cogs: [],
+        acorns: [[1.8, 3.2], [4.6, 7.6], [8.2, 5.2]]
+      },
+      {
+        id: 5,
+        biome: 'port',
+        biomeName: '🚢 Грузовой порт',
+        title: 'Портовый трамплин',
+        blocks: [
+          { x: 7.6, y: 0.6, w: 2.4, h: 1.2, d: 1.2, model: 'cargo-container-c.glb', mass: 2.4 },
+          { x: 9.8, y: 0.6, w: 2.4, h: 1.2, d: 1.2, model: 'cargo-container-a.glb', mass: 2.4 },
+          { x: 8.7, y: 1.8, w: 2.4, h: 1.2, d: 1.2, model: 'cargo-container-b.glb', mass: 2.2 },
+          { x: 8.7, y: 2.9, w: 1.4, h: 1.0, d: 1.1, model: 'cargo-pile-b.glb', mass: 1.6 }
+        ],
+        enemies: [
+          { x: 7.3, y: 1.2 },
+          { x: 8.7, y: 3.4 }
+        ],
+        trampolines: [],
+        ramps: [
+          { x: 1.4, y: 0.25 }
+        ],
+        cogs: [],
+        acorns: [[1.4, 2.5], [5.2, 6.4], [10.4, 4.6]]
+      },
+      {
+        id: 6,
+        biome: 'port',
+        biomeName: '🚢 Грузовой порт',
+        title: 'Шестерёнка на пирсе',
+        blocks: [
+          { x: 8.8, y: 0.6, w: 2.4, h: 1.2, d: 1.2, model: 'cargo-container-a.glb', mass: 2.4 },
+          { x: 8.8, y: 1.8, w: 2.4, h: 1.2, d: 1.2, model: 'cargo-container-c.glb', mass: 2.2 },
+          { x: 11.2, y: 0.6, w: 1.4, h: 1.2, d: 1.2, model: 'cargo-pile-a.glb', mass: 1.7 },
+          { x: 11.2, y: 1.7, w: 1.3, h: 1.0, d: 1.1, model: 'cargo-pile-b.glb', mass: 1.5 }
+        ],
+        enemies: [
+          { x: 8.8, y: 2.4 },
+          { x: 11.2, y: 2.2 }
+        ],
+        trampolines: [
+          { x: 0.4, y: 0.15 }
+        ],
+        ramps: [],
+        cogs: [
+          { x: 4.8, y: 3.6, r: 0.9 }
+        ],
+        acorns: [[0.4, 3.0], [4.8, 6.6], [9.8, 5.2]]
+      },
+      {
+        id: 7,
+        biome: 'port',
+        biomeName: '🚢 Грузовой порт',
+        title: 'Терминал Борова',
+        blocks: [
+          { x: 7.5, y: 0.6, w: 2.2, h: 1.2, d: 1.2, model: 'cargo-container-b.glb', mass: 2.3 },
+          { x: 10.3, y: 0.6, w: 2.2, h: 1.2, d: 1.2, model: 'cargo-container-a.glb', mass: 2.3 },
+          { x: 8.9, y: 1.8, w: 2.5, h: 1.2, d: 1.2, model: 'cargo-container-c.glb', mass: 2.2 },
+          { x: 8.9, y: 2.95, w: 1.4, h: 1.1, d: 1.2, model: 'cargo-pile-a.glb', mass: 1.6 }
+        ],
+        enemies: [
+          { x: 7.2, y: 1.2 },
+          { x: 10.6, y: 1.2 },
+          { x: 8.9, y: 3.5 }
+        ],
+        trampolines: [],
+        ramps: [
+          { x: 0.8, y: 0.25 }
+        ],
+        cogs: [
+          { x: 5.0, y: 2.1, r: 0.85 }
+        ],
+        acorns: [[0.8, 2.5], [5.0, 5.5], [8.9, 5.8]]
+      },
 
-    function createWoodBlock(x, y, w, h, d, isPlank = false) {
-      const geo = new THREE.BoxGeometry(w, h, d);
-      const mat = new THREE.MeshStandardMaterial({
-        color: isPlank ? 0xd99b52 : 0xb87434,
-        roughness: 0.72
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
+      // === БИОМ 3: ПИРАТСКИЙ БЕРЕГ (Уровни 8–10) ===
+      {
+        id: 8,
+        biome: 'pirate',
+        biomeName: '🏴‍☠️ Пиратский берег',
+        title: 'Бухта флибустьеров',
+        blocks: [
+          { x: 7.4, y: 0.6, w: 1.0, h: 1.2, d: 1.1, model: 'barrel.glb', mass: 1.5 },
+          { x: 9.4, y: 0.6, w: 1.0, h: 1.2, d: 1.1, model: 'barrel.glb', mass: 1.5 },
+          { x: 11.4, y: 0.6, w: 1.0, h: 1.2, d: 1.1, model: 'barrel.glb', mass: 1.5 },
+          { x: 8.4, y: 1.55, w: 2.6, h: 0.7, d: 1.3, model: 'building-structure.glb', mass: 1.9 },
+          { x: 10.4, y: 1.55, w: 2.6, h: 0.7, d: 1.3, model: 'building-structure.glb', mass: 1.9 },
+          { x: 9.4, y: 2.5, w: 1.4, h: 1.2, d: 1.2, model: 'cargo-pile-a.glb', mass: 1.7 }
+        ],
+        enemies: [
+          { x: 7.8, y: 1.9 },
+          { x: 11.0, y: 1.9 },
+          { x: 9.4, y: 3.1 }
+        ],
+        trampolines: [
+          { x: 1.2, y: 0.15 }
+        ],
+        ramps: [],
+        cogs: [],
+        acorns: [[1.2, 3.0], [5.5, 6.8], [9.4, 5.6]]
+      },
+      {
+        id: 9,
+        biome: 'pirate',
+        biomeName: '🏴‍☠️ Пиратский берег',
+        title: 'Форт Чёрного Копыта',
+        blocks: [
+          { x: 7.6, y: 0.6, w: 2.3, h: 1.2, d: 1.2, model: 'cargo-container-a.glb', mass: 2.3 },
+          { x: 10.4, y: 0.6, w: 2.3, h: 1.2, d: 1.2, model: 'cargo-container-b.glb', mass: 2.3 },
+          { x: 7.6, y: 1.8, w: 1.0, h: 1.2, d: 1.1, model: 'barrel.glb', mass: 1.5 },
+          { x: 10.4, y: 1.8, w: 1.0, h: 1.2, d: 1.1, model: 'barrel.glb', mass: 1.5 },
+          { x: 9.0, y: 2.75, w: 3.4, h: 0.75, d: 1.3, model: 'building-structure.glb', mass: 2.1 },
+          { x: 9.0, y: 3.7, w: 1.3, h: 1.1, d: 1.2, model: 'cargo-pile-b.glb', mass: 1.6 }
+        ],
+        enemies: [
+          { x: 6.9, y: 1.2 },
+          { x: 11.1, y: 1.2 },
+          { x: 9.0, y: 4.25 }
+        ],
+        trampolines: [],
+        ramps: [
+          { x: 0.6, y: 0.25 }
+        ],
+        cogs: [
+          { x: 4.8, y: 4.4, r: 0.9 }
+        ],
+        acorns: [[0.6, 2.4], [4.8, 7.2], [9.0, 6.2]]
+      },
+      {
+        id: 10,
+        biome: 'pirate',
+        biomeName: '🏴‍☠️ Пиратский берег',
+        title: 'Цитадель Ослов-Корсаров',
+        blocks: [
+          { x: 7.2, y: 0.6, w: 2.2, h: 1.2, d: 1.2, model: 'cargo-container-c.glb', mass: 2.4 },
+          { x: 9.8, y: 0.6, w: 2.2, h: 1.2, d: 1.2, model: 'cargo-container-a.glb', mass: 2.4 },
+          { x: 12.1, y: 0.6, w: 1.1, h: 1.2, d: 1.1, model: 'barrel.glb', mass: 1.6 },
+          { x: 8.5, y: 1.8, w: 2.4, h: 1.2, d: 1.2, model: 'cargo-container-b.glb', mass: 2.2 },
+          { x: 11.2, y: 1.55, w: 2.3, h: 0.7, d: 1.2, model: 'building-structure.glb', mass: 1.9 },
+          { x: 8.5, y: 2.95, w: 1.0, h: 1.1, d: 1.1, model: 'barrel.glb', mass: 1.5 },
+          { x: 8.5, y: 3.85, w: 2.2, h: 0.7, d: 1.2, model: 'building-structure.glb', mass: 1.8 }
+        ],
+        enemies: [
+          { x: 7.0, y: 1.2 },
+          { x: 11.4, y: 1.9 },
+          { x: 8.5, y: 4.2 }
+        ],
+        trampolines: [
+          { x: 0.2, y: 0.15 }
+        ],
+        ramps: [
+          { x: 3.4, y: 0.25 }
+        ],
+        cogs: [
+          { x: 5.4, y: 3.8, r: 0.9 }
+        ],
+        acorns: [[0.2, 3.1], [3.4, 2.6], [8.5, 6.4]]
+      }
+    ];
 
-      const edges = new THREE.EdgesGeometry(geo);
-      const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x2b1810, linewidth: 2 }));
-      mesh.add(line);
+    // =========================================================
+    // 8. ПОСТРОЕНИЕ БИОМА И ОБЪЕКТОВ УРОВНЯ
+    // =========================================================
+    const biomeGroup = new THREE.Group();
+    const levelGroup = new THREE.Group();
+    scene.add(biomeGroup, levelGroup);
 
-      mesh.position.set(x, y, 0);
-      levelObjectsGroup.add(mesh);
+    let currentBiomeKey = null;
 
-      const block = {
-        mesh,
-        w,
-        h,
-        d,
-        vx: 0,
-        vy: 0,
-        angVel: 0,
-        mass: w * h * 1.4,
-        settled: true
-      };
-      blocks.push(block);
-      return block;
+    function buildBiomeEnvironment(biome) {
+      if (currentBiomeKey === biome) return;
+      currentBiomeKey = biome;
+
+      while (biomeGroup.children.length > 0) {
+        biomeGroup.remove(biomeGroup.children[0]);
+      }
+
+      if (biome === 'forest') {
+        scene.background = new THREE.Color(0x74caff);
+        scene.fog = new THREE.FogExp2(0x9be0ff, 0.0085);
+        hemiLight.groundColor.setHex(0x65b338);
+
+        // Зелёная земля + полоса грязи
+        const ground = new THREE.Mesh(
+          new THREE.BoxGeometry(110, 6, 32),
+          new THREE.MeshStandardMaterial({ color: 0x58c93a, roughness: 0.85 })
+        );
+        ground.position.set(0, -3, 0);
+        ground.receiveShadow = true;
+        biomeGroup.add(ground);
+
+        const grassTop = new THREE.Mesh(
+          new THREE.BoxGeometry(110, 0.35, 32.1),
+          new THREE.MeshStandardMaterial({ color: 0x76e043, roughness: 0.75 })
+        );
+        grassTop.position.set(0, -0.15, 0);
+        grassTop.receiveShadow = true;
+        biomeGroup.add(grassTop);
+
+        const mud = new THREE.Mesh(
+          new THREE.BoxGeometry(18, 0.14, 8.5),
+          new THREE.MeshStandardMaterial({ color: 0x6e4427, roughness: 0.95 })
+        );
+        mud.position.set(8.5, 0.03, 0);
+        mud.receiveShadow = true;
+        biomeGroup.add(mud);
+
+        // 3D-декор лесной границы из /models/
+        const props = [
+          { f: 'tree-high.glb', x: -11, z: -6.5, s: 4.5, r: 0.4 },
+          { f: 'tree.glb', x: -3.5, z: -7.5, s: 3.8, r: 1.2 },
+          { f: 'tent.glb', x: -1.8, z: -4.2, s: 2.5, r: 0.35 },
+          { f: 'tree-high.glb', x: 5.5, z: -8.0, s: 4.8, r: 2.1 },
+          { f: 'tree.glb', x: 14.5, z: -6.5, s: 4.2, r: 0.8 },
+          { f: 'stones.glb', x: 2.5, z: -3.4, s: 1.7, r: 0.5 },
+          { f: 'stones.glb', x: 13.5, z: 2.6, s: 1.8, r: 1.9 },
+          { f: 'patch-dirt.glb', x: 8.5, z: 2.4, s: 2.6, r: 0 },
+          { f: 'patch-grass-foliage.glb', x: -4.5, z: 2.5, s: 2.0, r: 0.4 },
+          { f: 'grass-patch.glb', x: 1.2, z: 2.6, s: 1.6, r: 0.9 },
+          { f: 'fence.glb', x: -3.6, z: -2.2, s: 2.0, r: 0 }
+        ];
+        props.forEach((p) => {
+          const obj = spawnModelAsync(p.f, { targetMaxDim: p.s, centerAnchor: 'bottom', rotY: p.r });
+          obj.position.set(p.x, 0, p.z);
+          biomeGroup.add(obj);
+        });
+      } else if (biome === 'port') {
+        scene.background = new THREE.Color(0x63b8ff);
+        scene.fog = new THREE.FogExp2(0x8fd0ff, 0.008);
+        hemiLight.groundColor.setHex(0x7f8fa6);
+
+        // Бетонный пирс и морская вода на фоне
+        const pier = new THREE.Mesh(
+          new THREE.BoxGeometry(110, 6, 16),
+          new THREE.MeshStandardMaterial({ color: 0x95a5a6, roughness: 0.85 })
+        );
+        pier.position.set(0, -3, 2);
+        pier.receiveShadow = true;
+        biomeGroup.add(pier);
+
+        const pierEdge = new THREE.Mesh(
+          new THREE.BoxGeometry(110, 0.35, 16.1),
+          new THREE.MeshStandardMaterial({ color: 0xbdc3c7, roughness: 0.7 })
+        );
+        pierEdge.position.set(0, -0.15, 2);
+        pierEdge.receiveShadow = true;
+        biomeGroup.add(pierEdge);
+
+        const sea = new THREE.Mesh(
+          new THREE.BoxGeometry(130, 5.2, 45),
+          new THREE.MeshStandardMaterial({ color: 0x0097e6, roughness: 0.25 })
+        );
+        sea.position.set(0, -3.2, -24);
+        biomeGroup.add(sea);
+
+        const portProps = [
+          { f: 'ship-large.glb', x: 6.0, z: -13.5, s: 10.5, r: Math.PI * 0.48 },
+          { f: 'cargo-container-c.glb', x: -11.5, z: -4.2, s: 3.4, r: 0.2 },
+          { f: 'cargo-pile-a.glb', x: -3.2, z: -4.0, s: 2.3, r: 0.5 },
+          { f: 'structure-fence-sides.glb', x: 1.5, z: -4.8, s: 2.5, r: 0 },
+          { f: 'ladder.glb', x: 13.8, z: -3.6, s: 2.4, r: -0.3 },
+          { f: 'cannon-mobile.glb', x: -9.8, z: 2.5, s: 1.9, r: 0.4 },
+          { f: 'rocks-high.glb', x: 15.5, z: -7.5, s: 4.5, r: 1.1 }
+        ];
+        portProps.forEach((p) => {
+          const obj = spawnModelAsync(p.f, { targetMaxDim: p.s, centerAnchor: 'bottom', rotY: p.r });
+          obj.position.set(p.x, p.f.includes('ship') ? -0.8 : 0, p.z);
+          biomeGroup.add(obj);
+        });
+      } else if (biome === 'pirate') {
+        scene.background = new THREE.Color(0x54c6ff);
+        scene.fog = new THREE.FogExp2(0x9be7ff, 0.0075);
+        hemiLight.groundColor.setHex(0xf6e58d);
+
+        // Золотистый пляж и бирюзовый океан
+        const sand = new THREE.Mesh(
+          new THREE.BoxGeometry(110, 6, 18),
+          new THREE.MeshStandardMaterial({ color: 0xf6d365, roughness: 0.9 })
+        );
+        sand.position.set(0, -3, 2);
+        sand.receiveShadow = true;
+        biomeGroup.add(sand);
+
+        const sandTop = new THREE.Mesh(
+          new THREE.BoxGeometry(110, 0.35, 18.1),
+          new THREE.MeshStandardMaterial({ color: 0xffeaa7, roughness: 0.85 })
+        );
+        sandTop.position.set(0, -0.15, 2);
+        sandTop.receiveShadow = true;
+        biomeGroup.add(sandTop);
+
+        const ocean = new THREE.Mesh(
+          new THREE.BoxGeometry(130, 5.2, 48),
+          new THREE.MeshStandardMaterial({ color: 0x00cec9, roughness: 0.22 })
+        );
+        ocean.position.set(0, -3.2, -25);
+        biomeGroup.add(ocean);
+
+        const pirateProps = [
+          { f: 'ship-pirate-large.glb', x: 7.5, z: -14.5, s: 11.5, r: Math.PI * 0.52 },
+          { f: 'ship-wreck.glb', x: -8.5, z: -9.5, s: 6.2, r: 0.45 },
+          { f: 'boat-speed-a.glb', x: 15.2, z: -8.5, s: 3.6, r: -0.7 },
+          { f: 'palm-bend.glb', x: -11.0, z: -3.8, s: 4.8, r: 0.3 },
+          { f: 'palm-detailed-bend.glb', x: -2.6, z: -4.6, s: 4.6, r: -0.5 },
+          { f: 'palm-straight.glb', x: 14.5, z: -4.2, s: 5.0, r: 1.1 },
+          { f: 'palm-detailed-straight.glb', x: 3.8, z: -5.2, s: 4.4, r: 2.0 },
+          { f: 'flag-pirate.glb', x: -3.5, z: 2.3, s: 2.5, r: 0.2 },
+          { f: 'patch-sand.glb', x: 8.5, z: 2.5, s: 2.8, r: 0 },
+          { f: 'patch-sand-foliage.glb', x: 1.5, z: 2.6, s: 2.2, r: 0.8 },
+          { f: 'hole.glb', x: 13.6, z: 2.4, s: 1.8, r: 0 }
+        ];
+        pirateProps.forEach((p) => {
+          const obj = spawnModelAsync(p.f, { targetMaxDim: p.s, centerAnchor: 'bottom', rotY: p.r });
+          const yOff = (p.f.includes('ship') || p.f.includes('boat')) ? -0.7 : 0;
+          obj.position.set(p.x, yOff, p.z);
+          biomeGroup.add(obj);
+        });
+      }
     }
 
-    function createCapybaraSpy(x, y) {
-      const group = new THREE.Group();
-      group.position.set(x, y, 0);
+    // Активные сущности текущего уровня
+    let activeBlocks = [];
+    let activeEnemies = [];
+    let activeTrampolines = [];
+    let activeRamps = [];
+    let activeCogs = [];
+    let activeAcorns = [];
+    let levelCollectedAcorns = 0;
 
-      const furMat = new THREE.MeshStandardMaterial({ color: 0x8d5b3c, roughness: 0.85 });
-      const darkFurMat = new THREE.MeshStandardMaterial({ color: 0x5c3822, roughness: 0.9 });
-      const pinkSnoutMat = new THREE.MeshStandardMaterial({ color: 0xff7eb3, roughness: 0.35 });
-      const strapMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    function createDonkeySpy(x, y) {
+      const container = new THREE.Group();
+      container.position.set(x, y, 0);
 
-      // Туловище капибары
-      const body = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.85, 0.85), furMat);
-      body.position.set(0, 0.42, 0);
-      body.castShadow = true;
-      group.add(body);
+      // Загружаем ./models/donkey.glb, поворачиваем мордой влево (-X, навстречу хряку)
+      // и прикрепляем на кончик морды розовый цилиндр-пятак с двумя ноздрями!
+      const donkeyModel = spawnModelAsync('donkey.glb', {
+        targetMaxDim: 1.45,
+        centerAnchor: 'bottom',
+        rotY: -Math.PI / 2,
+        onReady: (inner) => {
+          inner.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(inner);
+          const size = new THREE.Vector3();
+          box.getSize(size);
 
-      // Голова капибары (смотрит влево на хряка)
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.65, 0.72), furMat);
-      head.position.set(-0.42, 0.88, 0);
-      head.castShadow = true;
-      group.add(head);
+          // Накладной розовый пятак на кончик морды осла (в сторону -X)
+          const snoutGroup = new THREE.Group();
+          const pinkMat = new THREE.MeshStandardMaterial({ color: 0xff7eb3, roughness: 0.35 });
+          const nostrilMat = new THREE.MeshBasicMaterial({ color: 0x2b1810 });
 
-      // Маленькие ушки
-      [-0.26, 0.26].forEach((ez) => {
-        const ear = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.12), darkFurMat);
-        ear.position.set(-0.22, 1.24, ez);
-        group.add(ear);
+          const snoutCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.21, 0.16, 16), pinkMat);
+          snoutCyl.rotation.z = Math.PI / 2;
+          snoutGroup.add(snoutCyl);
+
+          [-0.06, 0.06].forEach((nz) => {
+            const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), nostrilMat);
+            nostril.position.set(-0.08, 0.01, nz);
+            snoutGroup.add(nostril);
+          });
+
+          // Резинка вокруг морды осла
+          const strap = new THREE.Mesh(
+            new THREE.TorusGeometry(0.24, 0.022, 8, 20),
+            new THREE.MeshBasicMaterial({ color: 0xffffff })
+          );
+          strap.rotation.y = Math.PI / 2;
+          strap.position.set(0.22, 0.02, 0);
+          snoutGroup.add(strap);
+
+          snoutGroup.position.set(box.min.x - 0.04, box.min.y + size.y * 0.56, 0);
+          inner.add(snoutGroup);
+        }
       });
 
-      // Хитрые прищуренные глаза шпиона
-      [-0.37, 0.37].forEach((ez) => {
-        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.14), new THREE.MeshBasicMaterial({ color: 0x1a110b }));
-        eye.position.set(-0.62, 0.98, ez * 0.7);
-        group.add(eye);
-      });
-
-      // Накладной розовый пятак (маскировка под хряка!)
-      const fakeSnout = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.22, 16), pinkSnoutMat);
-      fakeSnout.rotation.z = Math.PI / 2;
-      fakeSnout.position.set(-0.86, 0.82, 0);
-      group.add(fakeSnout);
-
-      // Ноздри на накладном пятаке
-      [-0.08, 0.08].forEach((nz) => {
-        const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), darkFurMat);
-        nostril.position.set(-0.96, 0.82, nz);
-        group.add(nostril);
-      });
-
-      // Белая резинка, удерживающая накладной пятак на голове капибары
-      const strap = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.03, 8, 24), strapMat);
-      strap.rotation.y = Math.PI / 2;
-      strap.position.set(-0.45, 0.85, 0);
-      group.add(strap);
-
-      // Лапки
-      [
-        [-0.32, 0.12, 0.28],
-        [-0.32, 0.12, -0.28],
-        [0.34, 0.12, 0.28],
-        [0.34, 0.12, -0.28]
-      ].forEach(([lx, ly, lz]) => {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.25, 0.22), darkFurMat);
-        leg.position.set(lx, ly, lz);
-        group.add(leg);
-      });
-
-      levelObjectsGroup.add(group);
+      container.add(donkeyModel);
+      levelGroup.add(container);
 
       return {
-        mesh: group,
+        mesh: container,
         w: 1.15,
-        h: 1.25,
+        h: 1.35,
         vx: 0,
         vy: 0,
         angVel: 0,
@@ -972,22 +1702,143 @@
       };
     }
 
-    // ==========================================
-    // 8. СОСТОЯНИЕ УРОВНЯ И ФИЗИКА
-    // ==========================================
-    const GRAVITY = -24.0;
-    const PIG_RADIUS = 0.92;
-    const MAX_PULL = 3.6;
-    const LAUNCH_MULT = 8.4;
+    function buildLevel(levelIndex) {
+      const cfg = LEVELS[levelIndex];
+      buildBiomeEnvironment(cfg.biome);
 
+      while (levelGroup.children.length > 0) {
+        levelGroup.remove(levelGroup.children[0]);
+      }
+
+      activeBlocks = [];
+      activeEnemies = [];
+      activeTrampolines = [];
+      activeRamps = [];
+      activeCogs = [];
+      activeAcorns = [];
+      levelCollectedAcorns = 0;
+
+      // Вычисляем крайний правый X уровня для идеальной адаптации портретной камеры
+      let maxRightX = 10.5;
+      cfg.blocks.forEach((b) => { maxRightX = Math.max(maxRightX, b.x + b.w * 0.6); });
+      cfg.enemies.forEach((e) => { maxRightX = Math.max(maxRightX, e.x + 1.0); });
+
+      const leftBound = SLING_X - 2.4;
+      const rightBound = maxRightX + 1.4;
+      currentSceneMidX = (leftBound + rightBound) * 0.5;
+      currentSceneHalfSpanX = (rightBound - leftBound) * 0.5;
+      updateCameraFraming();
+
+      // 1. Блоки башни из /models/
+      cfg.blocks.forEach((b) => {
+        const mesh = spawnModelAsync(b.model, {
+          targetSize: { x: b.w, y: b.h, z: b.d },
+          centerAnchor: 'center',
+          rotY: b.rotY || 0
+        });
+        mesh.position.set(b.x, b.y, 0);
+        levelGroup.add(mesh);
+
+        activeBlocks.push({
+          mesh,
+          w: b.w,
+          h: b.h,
+          d: b.d,
+          vx: 0,
+          vy: 0,
+          angVel: 0,
+          mass: b.mass || 1.6
+        });
+      });
+
+      // 2. Ослы-шпионы в накладных пятаках
+      cfg.enemies.forEach((e) => {
+        activeEnemies.push(createDonkeySpy(e.x, e.y));
+      });
+
+      // 3. Батуты (button-floor-square-small.glb)
+      cfg.trampolines.forEach((t) => {
+        const mesh = spawnModelAsync('button-floor-square-small.glb', {
+          targetSize: { x: 1.5, y: 0.42, z: 1.5 },
+          centerAnchor: 'bottom'
+        });
+        mesh.position.set(t.x, 0, 0);
+        levelGroup.add(mesh);
+        activeTrampolines.push({ mesh, x: t.x, y: 0.25, w: 1.5, bounceTimer: 0 });
+      });
+
+      // 4. Трамплины (ramp-wide.glb)
+      cfg.ramps.forEach((r) => {
+        const mesh = spawnModelAsync('ramp-wide.glb', {
+          targetSize: { x: 1.9, y: 0.85, z: 1.6 },
+          centerAnchor: 'bottom',
+          rotY: Math.PI / 2
+        });
+        mesh.position.set(r.x, 0, 0);
+        levelGroup.add(mesh);
+        activeRamps.push({ mesh, x: r.x, y: 0.45, w: 1.8, cooldown: 0 });
+      });
+
+      // 5. Вращающиеся шестерёнки-ловушки (cog-a.glb)
+      cfg.cogs.forEach((c) => {
+        const mesh = spawnModelAsync('cog-a.glb', {
+          targetMaxDim: c.r * 2.1,
+          centerAnchor: 'center',
+          rotX: Math.PI / 2
+        });
+        mesh.position.set(c.x, c.y, 0);
+        levelGroup.add(mesh);
+        activeCogs.push({ mesh, x: c.x, y: c.y, r: c.r, cooldown: 0 });
+      });
+
+      // 6. 3 золотых вращающихся 3D-жёлудя в воздухе
+      const acornCapMat = new THREE.MeshStandardMaterial({ color: 0x8c5228, roughness: 0.7 });
+      const acornGoldMat = new THREE.MeshStandardMaterial({
+        color: 0xffd32a,
+        emissive: 0xff9f1a,
+        emissiveIntensity: 0.3,
+        metalness: 0.45,
+        roughness: 0.25
+      });
+
+      cfg.acorns.forEach(([ax, ay], idx) => {
+        const acornGroup = new THREE.Group();
+        const nut = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), acornGoldMat);
+        nut.scale.set(0.95, 1.25, 0.95);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.33, 0.18, 14), acornCapMat);
+        cap.position.y = 0.28;
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.16, 8), acornCapMat);
+        stem.position.y = 0.42;
+        acornGroup.add(nut, cap, stem);
+        acornGroup.position.set(ax, ay, 0);
+        levelGroup.add(acornGroup);
+
+        activeAcorns.push({
+          mesh: acornGroup,
+          baseY: ay,
+          phase: idx * 1.4,
+          collected: false
+        });
+      });
+    }
+
+    // =========================================================
+    // 9. ИГРОВОЙ ПРОЦЕСС, ФИЗИКА И ИНТЕРАКТИВНЫЕ ЛОВУШКИ
+    // =========================================================
+    const GRAVITY = -24.0;
+    const PIG_RADIUS = 0.88;
+    const MAX_PULL = 3.6;
+    const LAUNCH_MULT = 8.6;
+
+    let currentLevelIdx = 0;
     let attempt = 1;
-    let gameState = 'AIMING'; // AIMING | FLYING | SETTLE | VICTORY
+    let screenMode = 'MENU'; // MENU | PLAYING | VICTORY
+    let flightState = 'AIMING'; // AIMING | FLYING | SETTLE
     let isDragging = false;
     let dragStartScreen = new THREE.Vector2();
     let pullVector = new THREE.Vector3();
     let lastStretchTick = 0;
 
-    // Физика Хряка
     const pigPos = SLING_ORIGIN.clone();
     const pigVel = new THREE.Vector3();
     let pigAngVel = 0;
@@ -995,14 +1846,13 @@
     let dashAnimTimer = 0;
     let squashTarget = new THREE.Vector3(1, 1, 1);
     let squashCurrent = new THREE.Vector3(1, 1, 1);
-    let eyeGooglyTimer = 0;
     let settleTimer = 0;
 
-    const levelBadge = document.getElementById('level-badge');
-    const hintBox = document.getElementById('hint-box');
+    const hudEl = document.getElementById('hud');
+    const hudLevelInfo = document.getElementById('hud-level-info');
+    const hudAcorns = document.getElementById('hud-acorns');
+    const hudHint = document.getElementById('hud-hint');
     const toastMsg = document.getElementById('toast-msg');
-    const victoryOverlay = document.getElementById('victory-overlay');
-    const victoryStats = document.getElementById('victory-stats');
 
     function showToast(text) {
       toastMsg.textContent = text;
@@ -1011,39 +1861,19 @@
       toastMsg._timer = setTimeout(() => toastMsg.classList.remove('show'), 950);
     }
 
-    function updateHud() {
-      levelBadge.textContent = `УРОВЕНЬ 1 • ПОПЫТКА ${attempt}`;
-    }
-
-    function buildLevel1() {
-      while (levelObjectsGroup.children.length > 0) {
-        levelObjectsGroup.remove(levelObjectsGroup.children[0]);
-      }
-      blocks = [];
-
-      const towerX = 8.4;
-      createWoodBlock(towerX - 1.05, 1.1, 0.55, 2.2, 1.4);
-      createWoodBlock(towerX + 1.05, 1.1, 0.55, 2.2, 1.4);
-      createWoodBlock(towerX, 0.65, 0.75, 1.3, 1.2);
-
-      createWoodBlock(towerX, 2.42, 3.1, 0.44, 1.5, true);
-
-      createWoodBlock(towerX - 0.72, 3.39, 0.48, 1.5, 1.3);
-      createWoodBlock(towerX + 0.72, 3.39, 0.48, 1.5, 1.3);
-
-      createWoodBlock(towerX, 4.34, 2.35, 0.4, 1.45, true);
-
-      createWoodBlock(towerX - 2.1, 0.65, 1.0, 1.3, 1.3);
-
-      spy = createCapybaraSpy(towerX, 4.54);
+    function updateHudCounters() {
+      const cfg = LEVELS[currentLevelIdx];
+      hudLevelInfo.textContent = `УР. ${cfg.id} • ПОПЫТКА ${attempt}`;
+      hudAcorns.textContent = `🌰 ${saveData.acorns}`;
+      document.getElementById('menu-acorn-bank').textContent = `🌰 Запас жёлудей: ${saveData.acorns}`;
     }
 
     function resetPigToSling(incrementAttempt = false) {
       if (incrementAttempt) {
         attempt++;
-        updateHud();
+        updateHudCounters();
       }
-      gameState = 'AIMING';
+      flightState = 'AIMING';
       isDragging = false;
       pullVector.set(0, 0, 0);
       pigPos.copy(SLING_ORIGIN);
@@ -1061,26 +1891,22 @@
 
       updateSlingshotBands(pigPos, true);
       hideTrajectory();
-      hintBox.textContent = '🐷 Потяни пальцем назад и отпусти, чтобы запустить Хряка!';
+      hudHint.textContent = '🐷 Потяни пальцем назад и отпусти, чтобы запустить Хряка!';
     }
 
-    function restartFullLevel() {
-      victoryOverlay.classList.remove('show');
+    function startLevel(idx) {
+      currentLevelIdx = THREE.MathUtils.clamp(idx, 0, LEVELS.length - 1);
       attempt = 1;
-      updateHud();
-      buildLevel1();
+      screenMode = 'PLAYING';
+      closeAllOverlays();
+      hudEl.classList.add('active');
+      updateHudCounters();
+      buildLevel(currentLevelIdx);
       resetPigToSling(false);
     }
 
-    // ==========================================
-    // 9. УПРАВЛЕНИЕ ПАЛЬЦЕМ / МЫШЬЮ
-    // ==========================================
     function getLaunchVelocity(pullVec) {
-      return new THREE.Vector3(
-        -pullVec.x * LAUNCH_MULT,
-        -pullVec.y * LAUNCH_MULT,
-        0
-      );
+      return new THREE.Vector3(-pullVec.x * LAUNCH_MULT, -pullVec.y * LAUNCH_MULT, 0);
     }
 
     function updateAimTrajectory(launchVel) {
@@ -1100,49 +1926,47 @@
     }
 
     function onPointerDown(e) {
-      if (e.target.closest('button') || gameState === 'VICTORY') return;
+      if (screenMode !== 'PLAYING' || e.target.closest('button')) return;
       sfx.init();
 
       const clientX = e.touches ? e.touches[0].clientX : e.clientX;
       const clientY = e.touches ? e.touches[0].clientY : e.clientY;
 
-      if (gameState === 'AIMING') {
+      if (flightState === 'AIMING') {
         isDragging = true;
         dragStartScreen.set(clientX, clientY);
         pullVector.set(0, 0, 0);
-      } else if (gameState === 'FLYING' && !dashUsed) {
+      } else if (flightState === 'FLYING' && !dashUsed) {
         dashUsed = true;
         dashAnimTimer = 0.35;
-        eyeGooglyTimer = 0.5;
 
         const currentSpeed = Math.max(12, pigVel.length());
         pigVel.x = Math.max(pigVel.x + 8.5, currentSpeed * 1.18);
         pigVel.y = Math.max(pigVel.y * 0.45 + 6.8, 6.2);
         pigAngVel = -12;
 
-        // Хряк надувает пузо (сквош-и-стретч)
-        squashCurrent.set(1.48, 1.48, 1.48);
-        squashTarget.set(1.22, 0.88, 1.22);
+        squashCurrent.set(1.42, 1.42, 1.42);
+        squashTarget.set(1.18, 0.9, 1.18);
 
         sfx.playBellyDash();
         triggerShake(0.32, 0.2);
         spawnParticles(pigPos, 0xffffff, 14, 6);
         showToast('💥 ПУЗО-РЫВОК!');
-        hintBox.textContent = '🔥 Бам! Хряк надул боевое пузо!';
+        hudHint.textContent = '🔥 Бам! Боевое пузо активировано!';
       }
     }
 
     function onPointerMove(e) {
-      if (!isDragging || gameState !== 'AIMING') return;
+      if (!isDragging || screenMode !== 'PLAYING' || flightState !== 'AIMING') return;
       const clientX = e.touches ? e.touches[0].clientX : e.clientX;
       const clientY = e.touches ? e.touches[0].clientY : e.clientY;
 
-      const dx = (clientX - dragStartScreen.x) / Math.min(window.innerWidth, window.innerHeight);
-      const dy = (clientY - dragStartScreen.y) / Math.min(window.innerWidth, window.innerHeight);
+      const minSide = Math.min(window.innerWidth, window.innerHeight);
+      const dx = (clientX - dragStartScreen.x) / minSide;
+      const dy = (clientY - dragStartScreen.y) / minSide;
 
       let px = dx * 11.5;
       let py = -dy * 11.5;
-
       if (px > -0.25) px = -0.25;
       pullVector.set(px, py, 0);
 
@@ -1155,11 +1979,10 @@
       updateSlingshotBands(pigPos, true);
 
       const launchVel = getLaunchVelocity(pullVector);
-      const angle = Math.atan2(launchVel.y, launchVel.x);
-      pigRoot.rotation.z = angle;
+      pigRoot.rotation.z = Math.atan2(launchVel.y, launchVel.x);
 
       const tension = pullVector.length() / MAX_PULL;
-      squashTarget.set(1 - tension * 0.22, 1 + tension * 0.2, 1 + tension * 0.15);
+      squashTarget.set(1 - tension * 0.2, 1 + tension * 0.18, 1 + tension * 0.14);
 
       if (Math.abs(tension - lastStretchTick) > 0.16) {
         lastStretchTick = tension;
@@ -1170,7 +1993,7 @@
     }
 
     function onPointerUp() {
-      if (!isDragging || gameState !== 'AIMING') return;
+      if (!isDragging || screenMode !== 'PLAYING' || flightState !== 'AIMING') return;
       isDragging = false;
       hideTrajectory();
 
@@ -1186,17 +2009,16 @@
       const launchVel = getLaunchVelocity(pullVector);
       pigVel.copy(launchVel);
       pigAngVel = -3.2;
-      gameState = 'FLYING';
-      eyeGooglyTimer = 0.6;
+      flightState = 'FLYING';
 
-      squashCurrent.set(1.38, 0.74, 0.78);
-      squashTarget.set(1.08, 0.94, 0.96);
+      squashCurrent.set(1.34, 0.76, 0.8);
+      squashTarget.set(1.06, 0.95, 0.96);
 
       updateSlingshotBands(SLING_ORIGIN, false);
       sfx.playOinkLaunch();
       triggerShake(0.28, 0.18);
       spawnParticles(SLING_ORIGIN, 0xfff3b0, 10, 4.5);
-      hintBox.textContent = '👆 Тапни по экрану в полёте для РЫВКА ПУЗОМ!';
+      hudHint.textContent = '👆 Тапни по экрану в полёте для РЫВКА ПУЗОМ!';
     }
 
     window.addEventListener('pointerdown', onPointerDown);
@@ -1204,19 +2026,6 @@
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
 
-    document.getElementById('restart-btn').addEventListener('click', () => {
-      sfx.playThud(0.5);
-      restartFullLevel();
-    });
-
-    document.getElementById('next-btn').addEventListener('click', () => {
-      sfx.playOinkLaunch();
-      restartFullLevel();
-    });
-
-    // ==========================================
-    // 10. ФИЗИЧЕСКИЙ ШАГ И СТОЛКНОВЕНИЯ
-    // ==========================================
     function resolvePigBlockCollision(block) {
       const halfW = block.w * 0.5;
       const halfH = block.h * 0.5;
@@ -1229,7 +2038,6 @@
       const dx = pigPos.x - closestX;
       const dy = pigPos.y - closestY;
       const distSq = dx * dx + dy * dy;
-
       const effectiveRadius = dashAnimTimer > 0 ? PIG_RADIUS * 1.25 : PIG_RADIUS;
 
       if (distSq < effectiveRadius * effectiveRadius) {
@@ -1252,25 +2060,50 @@
           block.vx -= nx * impulse * 1.45;
           block.vy += Math.abs(ny) * impulse * 0.6 + 1.8;
           block.angVel += (nx * 4.5 - ny * 3.0) * (Math.random() * 0.5 + 0.75);
-          block.settled = false;
 
           pigVel.x = pigVel.x * 0.68 + nx * impulse * 0.35;
           pigVel.y = pigVel.y * 0.68 + ny * impulse * 0.45;
           pigAngVel = -8;
 
-          squashCurrent.set(0.68, 1.32, 1.25);
-          eyeGooglyTimer = 0.65;
-
+          squashCurrent.set(0.7, 1.3, 1.22);
           const intensity = THREE.MathUtils.clamp(impactSpeed / 14, 0.25, 1.2);
           sfx.playThud(intensity);
-          triggerShake(0.45 * intensity, 0.24);
-          spawnParticles(new THREE.Vector3(closestX, closestY, 0), 0xd99b52, 12, 6.5);
+          triggerShake(0.42 * intensity, 0.22);
+          spawnParticles(new THREE.Vector3(closestX, closestY, 0), 0xd99b52, 10, 6);
         }
       }
     }
 
-    function stepPhysics(dt) {
-      if (gameState === 'FLYING' || gameState === 'SETTLE') {
+    function stepPhysics(dt, elapsed) {
+      // Вращение золотых желудей и шестерёнок
+      activeAcorns.forEach((a) => {
+        if (a.collected) return;
+        a.mesh.rotation.y += dt * 2.8;
+        a.mesh.position.y = a.baseY + Math.sin(elapsed * 3.4 + a.phase) * 0.22;
+      });
+
+      activeCogs.forEach((c) => {
+        c.mesh.rotation.z -= dt * 4.2;
+        if (c.cooldown > 0) c.cooldown -= dt;
+      });
+
+      activeTrampolines.forEach((t) => {
+        if (t.bounceTimer > 0) {
+          t.bounceTimer -= dt;
+          t.mesh.scale.y = 1 + Math.sin(t.bounceTimer * 25) * 0.45;
+        } else {
+          t.mesh.scale.y = 1;
+        }
+      });
+
+      activeRamps.forEach((r) => {
+        if (r.cooldown > 0) r.cooldown -= dt;
+      });
+
+      if (screenMode !== 'PLAYING') return;
+
+      // 1. Полёт Хряка
+      if (flightState === 'FLYING' || flightState === 'SETTLE') {
         if (dashAnimTimer > 0) dashAnimTimer -= dt;
 
         pigVel.y += GRAVITY * dt;
@@ -1278,44 +2111,113 @@
         pigRoot.position.copy(pigPos);
         pigRoot.rotation.z += pigAngVel * dt;
 
+        // Сбор золотых желудей в воздухе
+        activeAcorns.forEach((a) => {
+          if (!a.collected && pigPos.distanceTo(a.mesh.position) < PIG_RADIUS + 0.55) {
+            a.collected = true;
+            a.mesh.visible = false;
+            levelCollectedAcorns++;
+            saveData.acorns += 1;
+            persistProgress();
+            updateHudCounters();
+            sfx.playAcornPickup();
+            spawnParticles(a.mesh.position, 0xffd32a, 14, 6);
+            showToast('🌰 +1 ЗОЛОТОЙ ЖЁЛУДЬ!');
+          }
+        });
+
+        // Батуты (button-floor-square-small.glb)
+        activeTrampolines.forEach((t) => {
+          if (Math.abs(pigPos.x - t.x) < t.w * 0.55 && pigPos.y - PIG_RADIUS < t.y + 0.35 && pigVel.y < 10) {
+            pigPos.y = t.y + 0.35 + PIG_RADIUS;
+            pigVel.y = 18.5;
+            pigVel.x = Math.max(pigVel.x * 1.08, 9.5);
+            pigAngVel = -10;
+            t.bounceTimer = 0.35;
+            squashCurrent.set(0.68, 1.42, 1.2);
+            sfx.playSpringBounce();
+            triggerShake(0.32, 0.2);
+            spawnParticles(new THREE.Vector3(t.x, t.y + 0.2, 0), 0xff3f34, 12, 6.5);
+            showToast('⏫ БАТУТ!');
+          }
+        });
+
+        // Трамплины (ramp-wide.glb)
+        activeRamps.forEach((r) => {
+          if (r.cooldown <= 0 && Math.abs(pigPos.x - r.x) < r.w * 0.55 && pigPos.y - PIG_RADIUS < r.y + 0.55) {
+            r.cooldown = 0.45;
+            pigVel.x = Math.max(pigVel.x * 1.25, 16.5);
+            pigVel.y = Math.max(pigVel.y + 9.5, 12.5);
+            pigAngVel = -11;
+            squashCurrent.set(1.36, 0.75, 0.85);
+            sfx.playSpringBounce();
+            triggerShake(0.3, 0.18);
+            spawnParticles(new THREE.Vector3(r.x, r.y + 0.3, 0), 0xffa801, 12, 6);
+            showToast('🚀 ТРАМПЛИН!');
+          }
+        });
+
+        // Шестерёнки-ловушки (cog-a.glb)
+        activeCogs.forEach((c) => {
+          const dist = Math.hypot(pigPos.x - c.x, pigPos.y - c.y);
+          if (c.cooldown <= 0 && dist < PIG_RADIUS + c.r) {
+            c.cooldown = 0.35;
+            const nx = (pigPos.x - c.x) / (dist || 1);
+            const ny = (pigPos.y - c.y) / (dist || 1);
+            pigPos.x = c.x + nx * (PIG_RADIUS + c.r + 0.08);
+            pigPos.y = c.y + ny * (PIG_RADIUS + c.r + 0.08);
+            pigVel.x = nx * 13.5 + 3.0;
+            pigVel.y = Math.max(ny * 13.5, 6.5);
+            pigAngVel = 15;
+            squashCurrent.set(0.65, 1.38, 1.25);
+            sfx.playThud(1.15);
+            triggerShake(0.45, 0.25);
+            spawnParticles(new THREE.Vector3(c.x, c.y, 0), 0xdfe4ea, 14, 7.5);
+            showToast('⚙️ ШЕСТЕРЁНКА!');
+          }
+        });
+
+        // Земля
         if (pigPos.y - PIG_RADIUS < GROUND_Y) {
           pigPos.y = GROUND_Y + PIG_RADIUS;
           if (Math.abs(pigVel.y) > 2.4) {
             sfx.playThud(Math.min(1, Math.abs(pigVel.y) / 14));
-            triggerShake(0.25, 0.15);
-            spawnParticles(new THREE.Vector3(pigPos.x, 0.1, 0), 0x76e043, 8, 4);
-            squashCurrent.set(1.32, 0.68, 1.2);
-            eyeGooglyTimer = 0.4;
+            triggerShake(0.24, 0.15);
+            spawnParticles(new THREE.Vector3(pigPos.x, 0.1, 0), 0xffeaa7, 8, 4);
+            squashCurrent.set(1.3, 0.7, 1.18);
           }
           pigVel.y = -pigVel.y * 0.42;
           pigVel.x *= 0.76;
           pigAngVel = -pigVel.x * 0.9;
         }
 
-        for (const b of blocks) {
+        // Столкновения с блоками
+        for (const b of activeBlocks) {
           resolvePigBlockCollision(b);
         }
 
-        if (spy && !spy.defeated) {
-          const spyCenter = new THREE.Vector3(spy.mesh.position.x, spy.mesh.position.y + 0.6, 0);
-          const distToSpy = pigPos.distanceTo(spyCenter);
-          if (distToSpy < PIG_RADIUS + 0.75) {
+        // Прямой удар по Ослам-шпионам
+        for (const spy of activeEnemies) {
+          if (spy.defeated) continue;
+          const spyCenter = new THREE.Vector3(spy.mesh.position.x, spy.mesh.position.y + 0.65, 0);
+          if (pigPos.distanceTo(spyCenter) < PIG_RADIUS + 0.78) {
             const pushDir = spyCenter.clone().sub(pigPos).normalize();
-            spy.vx += Math.max(9, pigVel.x * 0.95) + pushDir.x * 5;
-            spy.vy += 8.5;
+            spy.vx += Math.max(9.5, pigVel.x * 0.95) + pushDir.x * 5;
+            spy.vy += 8.8;
             spy.angVel = -11;
             sfx.playThud(1.1);
-            sfx.playSpySqueak();
-            triggerShake(0.6, 0.35);
-            spawnParticles(spyCenter, 0xff7eb3, 18, 8);
-            squashCurrent.set(0.65, 1.35, 1.3);
+            sfx.playDonkeyBray();
+            triggerShake(0.55, 0.32);
+            spawnParticles(spyCenter, 0xff7eb3, 16, 7.5);
+            squashCurrent.set(0.68, 1.32, 1.25);
           }
         }
 
+        // Проверка остановки / вылета
         const speed = pigVel.length();
-        if (pigPos.x > 18 || pigPos.x < -16 || speed < 0.75) {
+        if (pigPos.x > 19 || pigPos.x < -17 || speed < 0.75) {
           settleTimer += dt;
-          if (settleTimer > 1.35 && gameState !== 'VICTORY') {
+          if (settleTimer > 1.3 && screenMode === 'PLAYING') {
             resetPigToSling(true);
           }
         } else {
@@ -1323,15 +2225,16 @@
         }
       }
 
-      for (let i = 0; i < blocks.length; i++) {
-        const b = blocks[i];
+      // 2. Физика блоков
+      for (let i = 0; i < activeBlocks.length; i++) {
+        const b = activeBlocks[i];
         const halfH = b.h * 0.5;
         const halfW = b.w * 0.5;
 
         let supportY = GROUND_Y;
-        for (let j = 0; j < blocks.length; j++) {
+        for (let j = 0; j < activeBlocks.length; j++) {
           if (i === j) continue;
-          const other = blocks[j];
+          const other = activeBlocks[j];
           const overlapX = Math.abs(b.mesh.position.x - other.mesh.position.x) < (halfW + other.w * 0.46);
           const otherTop = other.mesh.position.y + other.h * 0.5;
           if (overlapX && otherTop <= b.mesh.position.y - halfH + 0.18 && otherTop > supportY) {
@@ -1358,8 +2261,8 @@
           b.angVel *= 0.75;
         }
 
-        for (let j = i + 1; j < blocks.length; j++) {
-          const o = blocks[j];
+        for (let j = i + 1; j < activeBlocks.length; j++) {
+          const o = activeBlocks[j];
           const dx = o.mesh.position.x - b.mesh.position.x;
           const dy = o.mesh.position.y - b.mesh.position.y;
           const minX = (b.w + o.w) * 0.48;
@@ -1376,9 +2279,13 @@
         }
       }
 
-      if (spy && !spy.defeated) {
+      // 3. Физика Ослов-шпионов
+      let remainingSpies = 0;
+      for (const spy of activeEnemies) {
+        if (spy.defeated) continue;
+
         let spySupportY = GROUND_Y;
-        for (const b of blocks) {
+        for (const b of activeBlocks) {
           const overlapX = Math.abs(spy.mesh.position.x - b.mesh.position.x) < (spy.w * 0.42 + b.w * 0.48);
           const bTop = b.mesh.position.y + b.h * 0.5;
           if (overlapX && bTop <= spy.mesh.position.y + 0.18 && bTop > spySupportY) {
@@ -1396,37 +2303,213 @@
         spy.mesh.rotation.z += spy.angVel * dt;
 
         if (spy.mesh.position.y <= spySupportY) {
-          if (spy.vy < -5.5) {
-            sfx.playSpySqueak();
-            spawnParticles(spy.mesh.position, 0xffda44, 14, 6);
-          }
           spy.mesh.position.y = spySupportY;
           spy.vy = 0;
           spy.vx *= 0.85;
           spy.angVel *= 0.8;
         }
 
-        if (spy.mesh.position.y < 0.65 || spy.mesh.position.x > 13.5) {
+        // Шпион повержен, если сбит вниз на землю (y < 0.35) или выбит за правый край (x > 14.5)
+        if (spy.mesh.position.y < 0.35 || spy.mesh.position.x > 14.5) {
           spy.defeated = true;
-          gameState = 'VICTORY';
-          sfx.playSpySqueak();
-          triggerShake(0.65, 0.4);
-          spawnParticles(new THREE.Vector3(spy.mesh.position.x, spy.mesh.position.y + 0.6, 0), 0xffda44, 26, 9);
-          spawnParticles(new THREE.Vector3(spy.mesh.position.x, spy.mesh.position.y + 0.6, 0), 0xff6b8b, 18, 7.5);
-
-          setTimeout(() => {
-            sfx.playVictory();
-            const tryWord = attempt === 1 ? 'с 1-й попытки!' : `за ${attempt} попыток!`;
-            victoryStats.textContent = `Капибара в накладном пятаке повержена ${tryWord}`;
-            victoryOverlay.classList.add('show');
-          }, 550);
+          sfx.playDonkeyBray();
+          triggerShake(0.55, 0.32);
+          spawnParticles(new THREE.Vector3(spy.mesh.position.x, spy.mesh.position.y + 0.6, 0), 0xffda44, 22, 8.5);
+          spawnParticles(new THREE.Vector3(spy.mesh.position.x, spy.mesh.position.y + 0.6, 0), 0xff7eb3, 14, 7);
+        } else {
+          remainingSpies++;
         }
+      }
+
+      // Проверка полной победы на уровне
+      if (remainingSpies === 0 && activeEnemies.length > 0 && screenMode === 'PLAYING') {
+        screenMode = 'VICTORY';
+        const earnedStars = attempt === 1 ? 3 : attempt === 2 ? 2 : 1;
+        const prevStars = saveData.stars[currentLevelIdx + 1] || 0;
+        if (earnedStars > prevStars) {
+          saveData.stars[currentLevelIdx + 1] = earnedStars;
+        }
+        // Награда за прохождение уровня + бонус за жёлуди
+        const bonusAcorns = earnedStars;
+        saveData.acorns += bonusAcorns;
+
+        if (currentLevelIdx + 2 > saveData.unlockedLevel && currentLevelIdx + 2 <= LEVELS.length) {
+          saveData.unlockedLevel = currentLevelIdx + 2;
+        }
+        persistProgress();
+        updateHudCounters();
+
+        setTimeout(() => {
+          sfx.playVictory();
+          hudEl.classList.remove('active');
+          const cfg = LEVELS[currentLevelIdx];
+          document.getElementById('victory-title').textContent = `УРОВЕНЬ ${cfg.id} ПРОЙДЕН!`;
+          document.getElementById('victory-stars').textContent = '⭐'.repeat(earnedStars) + '☆'.repeat(3 - earnedStars);
+          document.getElementById('victory-reward').textContent = `+${bonusAcorns} 🌰 награда (собрано на уровне: ${levelCollectedAcorns}/3)`;
+          document.getElementById('victory-desc').textContent =
+            attempt === 1
+              ? 'Идеальный выстрел! Ослы-шпионы разоблачены с 1-й попытки!'
+              : `Все шпионы в накладных пятаках выбиты за ${attempt} попыток!`;
+
+          const nextBtn = document.getElementById('btn-victory-next');
+          nextBtn.textContent = currentLevelIdx + 1 < LEVELS.length ? 'ДАЛЬШЕ ➔' : 'В МЕНЮ 👑';
+          document.getElementById('victory-screen').classList.add('active');
+        }, 520);
       }
     }
 
-    // ==========================================
-    // 11. ГЛАВНЫЙ ЦИКЛ АНИМАЦИИ
-    // ==========================================
+    // =========================================================
+    // 10. УПРАВЛЕНИЕ ЭКРАНАМИ МЕНЮ, ВЫБОРОМ УРОВНЕЙ И ГАРДЕРОБОМ
+    // =========================================================
+    const mainMenuEl = document.getElementById('main-menu');
+    const levelsScreenEl = document.getElementById('levels-screen');
+    const wardrobeScreenEl = document.getElementById('wardrobe-screen');
+    const victoryScreenEl = document.getElementById('victory-screen');
+
+    function closeAllOverlays() {
+      mainMenuEl.classList.remove('active');
+      levelsScreenEl.classList.remove('active');
+      wardrobeScreenEl.classList.remove('active');
+      victoryScreenEl.classList.remove('active');
+    }
+
+    function openMainMenu() {
+      sfx.playClick();
+      screenMode = 'MENU';
+      hudEl.classList.remove('active');
+      closeAllOverlays();
+      updateHudCounters();
+      mainMenuEl.classList.add('active');
+
+      // Показываем живую 3D-сцену текущего открытого уровня с Хряком на рогатке
+      const previewIdx = Math.min(saveData.unlockedLevel - 1, LEVELS.length - 1);
+      buildLevel(previewIdx);
+      resetPigToSling(false);
+    }
+
+    function renderLevelsGrid() {
+      const grid = document.getElementById('levels-grid');
+      grid.innerHTML = '';
+      LEVELS.forEach((lvl, idx) => {
+        const isUnlocked = lvl.id <= saveData.unlockedLevel;
+        const starsCount = saveData.stars[lvl.id] || 0;
+        const tile = document.createElement('div');
+        tile.className = `level-tile biome-${lvl.biome} ${isUnlocked ? '' : 'locked'}`;
+        tile.innerHTML = `
+          <div class="lvl-num">${isUnlocked ? `УР. ${lvl.id}` : '🔒'}</div>
+          <div class="lvl-biome">${lvl.biome === 'forest' ? '🌲 Лес' : lvl.biome === 'port' ? '🚢 Порт' : '🏴‍☠️ Берег'}</div>
+          <div class="lvl-stars">${isUnlocked ? '⭐'.repeat(starsCount) + '☆'.repeat(3 - starsCount) : 'Закрыто'}</div>
+        `;
+        if (isUnlocked) {
+          tile.addEventListener('click', () => {
+            sfx.playClick();
+            startLevel(idx);
+          });
+        }
+        grid.appendChild(tile);
+      });
+    }
+
+    function renderWardrobe() {
+      document.getElementById('wardrobe-acorns').textContent = `🌰 Доступно: ${saveData.acorns}`;
+      const grid = document.getElementById('hats-grid');
+      grid.innerHTML = '';
+
+      HATS_CATALOG.forEach((hat) => {
+        const owned = saveData.ownedHats.includes(hat.id);
+        const equipped = saveData.equippedHat === hat.id;
+
+        const card = document.createElement('div');
+        card.className = `hat-card ${equipped ? 'equipped' : ''}`;
+        let statusText = '';
+        if (equipped) statusText = 'НАДЕТО ✓';
+        else if (owned) statusText = 'НАДЕТЬ';
+        else statusText = `🌰 ${hat.price}`;
+
+        card.innerHTML = `
+          <div class="hat-icon">${hat.icon}</div>
+          <div class="hat-name">${hat.name}</div>
+          <div class="hat-status">${statusText}</div>
+        `;
+
+        card.addEventListener('click', () => {
+          if (equipped) {
+            sfx.playClick();
+            return;
+          }
+          if (owned) {
+            saveData.equippedHat = hat.id;
+            persistProgress();
+            buildHatMesh(hat.id);
+            sfx.playAcornPickup();
+            renderWardrobe();
+          } else if (saveData.acorns >= hat.price) {
+            saveData.acorns -= hat.price;
+            saveData.ownedHats.push(hat.id);
+            saveData.equippedHat = hat.id;
+            persistProgress();
+            buildHatMesh(hat.id);
+            updateHudCounters();
+            sfx.playVictory();
+            spawnParticles(pigPos, 0xffd32a, 18, 6);
+            renderWardrobe();
+          } else {
+            sfx.playThud(0.6);
+            showToast(`Нужно ${hat.price} 🌰!`);
+          }
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    document.getElementById('btn-play').addEventListener('click', () => {
+      sfx.playClick();
+      const targetIdx = Math.min(saveData.unlockedLevel - 1, LEVELS.length - 1);
+      startLevel(targetIdx);
+    });
+
+    document.getElementById('btn-levels').addEventListener('click', () => {
+      sfx.playClick();
+      closeAllOverlays();
+      renderLevelsGrid();
+      levelsScreenEl.classList.add('active');
+    });
+
+    document.getElementById('btn-levels-back').addEventListener('click', openMainMenu);
+
+    document.getElementById('btn-wardrobe').addEventListener('click', () => {
+      sfx.playClick();
+      closeAllOverlays();
+      renderWardrobe();
+      wardrobeScreenEl.classList.add('active');
+    });
+
+    document.getElementById('btn-wardrobe-back').addEventListener('click', openMainMenu);
+
+    document.getElementById('btn-hud-menu').addEventListener('click', openMainMenu);
+    document.getElementById('btn-hud-restart').addEventListener('click', () => {
+      sfx.playThud(0.5);
+      startLevel(currentLevelIdx);
+    });
+
+    document.getElementById('btn-victory-replay').addEventListener('click', () => {
+      sfx.playClick();
+      startLevel(currentLevelIdx);
+    });
+
+    document.getElementById('btn-victory-next').addEventListener('click', () => {
+      sfx.playClick();
+      if (currentLevelIdx + 1 < LEVELS.length) {
+        startLevel(currentLevelIdx + 1);
+      } else {
+        openMainMenu();
+      }
+    });
+
+    // =========================================================
+    // 11. ГЛАВНЫЙ ЦИКЛ РЕНДЕРА
+    // =========================================================
     const clock = new THREE.Clock();
 
     function animate() {
@@ -1434,42 +2517,21 @@
       const dt = Math.min(clock.getDelta(), 0.04);
       const elapsed = clock.getElapsedTime();
 
-      for (const c of clouds) {
-        c.position.x += dt * 0.35;
-        if (c.position.x > 22) c.position.x = -22;
-      }
+      stepPhysics(dt, elapsed);
 
-      stepPhysics(dt);
-
-      if (gameState === 'FLYING' && dashAnimTimer <= 0) {
-        const spd = Math.min(pigVel.length() / 26, 0.28);
-        squashTarget.set(1 + spd, 1 - spd * 0.65, 1 - spd * 0.65);
-      } else if (gameState === 'AIMING' && !isDragging) {
-        const breath = Math.sin(elapsed * 4.5) * 0.04;
+      // Сквош-и-стретч физика хряка
+      if (screenMode === 'PLAYING' && flightState === 'FLYING' && dashAnimTimer <= 0) {
+        const spd = Math.min(pigVel.length() / 26, 0.25);
+        squashTarget.set(1 + spd, 1 - spd * 0.6, 1 - spd * 0.6);
+      } else if (!isDragging) {
+        const breath = Math.sin(elapsed * 4.5) * 0.035;
         squashTarget.set(1 - breath, 1 + breath, 1);
       }
 
       squashCurrent.lerp(squashTarget, Math.min(1, dt * 14));
       pigSquashGroup.scale.copy(squashCurrent);
 
-      if (eyeGooglyTimer > 0) {
-        eyeGooglyTimer -= dt;
-        leftEye.pupil.position.set(
-          0.155,
-          Math.sin(elapsed * 38) * 0.07,
-          Math.cos(elapsed * 34) * 0.07
-        );
-        rightEye.pupil.position.set(
-          0.155,
-          Math.cos(elapsed * 36) * 0.07,
-          Math.sin(elapsed * 40) * 0.07
-        );
-      } else {
-        const lookY = THREE.MathUtils.clamp(pigVel.y * 0.005, -0.05, 0.06);
-        leftEye.pupil.position.lerp(new THREE.Vector3(0.155, lookY, -0.02), dt * 10);
-        rightEye.pupil.position.lerp(new THREE.Vector3(0.155, lookY, 0.02), dt * 10);
-      }
-
+      // Обновление частиц
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.life -= dt;
@@ -1485,6 +2547,7 @@
         p.mesh.scale.multiplyScalar(0.96);
       }
 
+      // Тряска камеры (Screen Shake) и плавный обзор в главном меню
       if (shakeTime > 0) {
         shakeTime -= dt;
         const mag = shakeIntensity * (shakeTime / 0.35);
@@ -1493,11 +2556,17 @@
           baseCamPos.y + (Math.random() - 0.5) * mag,
           baseCamPos.z + (Math.random() - 0.5) * mag * 0.5
         );
+        camera.lookAt(baseCamLook);
       } else {
         shakeIntensity = 0;
-        camera.position.lerp(baseCamPos, dt * 8);
+        const menuSwayX = screenMode === 'MENU' ? Math.sin(elapsed * 0.7) * 1.1 : 0;
+        const menuSwayY = screenMode === 'MENU' ? Math.cos(elapsed * 0.9) * 0.35 : 0;
+        camera.position.lerp(
+          new THREE.Vector3(baseCamPos.x + menuSwayX, baseCamPos.y + menuSwayY, baseCamPos.z),
+          dt * 7
+        );
+        camera.lookAt(baseCamLook);
       }
-      camera.lookAt(baseCamLook);
 
       renderer.render(scene, camera);
     }
@@ -1507,7 +2576,10 @@
       updateCameraFraming();
     });
 
-    buildLevel1();
+    // Инициализация стартовой живой 3D-сцены в главном меню
+    updateHudCounters();
+    const initialLevel = Math.min(saveData.unlockedLevel - 1, LEVELS.length - 1);
+    buildLevel(initialLevel);
     resetPigToSling(false);
     animate();
   </script>
