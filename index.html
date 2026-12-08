@@ -477,7 +477,6 @@
       const aspect = window.innerWidth / window.innerHeight;
       camera.aspect = aspect;
       if (aspect < 1.0) {
-        // Вертикальный экран телефона — отодвигаем камеру чуть дальше, чтобы влезли и рогатка, и башня
         const dist = THREE.MathUtils.clamp(21 / aspect, 24, 38);
         baseCamPos.set(2.2, 5.6, dist);
         baseCamLook.set(2.2, 3.8, 0);
@@ -665,7 +664,7 @@
     }
 
     // ==========================================
-    // 4. ГЕРОЙ: ХРЯК (./models/hryak.glb + ЗАГЛУШКА + 3D-ГЛАЗА)
+    // 4. ГЕРОЙ: КРУГЛЫЙ МЕМНЫЙ ХРЯК-КАРТОШКА (./models/hryak.glb + ЗАГЛУШКА + 3D-ГЛАЗА)
     // ==========================================
     const pigRoot = new THREE.Group();
     pigRoot.position.copy(SLING_ORIGIN);
@@ -675,46 +674,49 @@
     const pigSquashGroup = new THREE.Group();
     pigRoot.add(pigSquashGroup);
 
-    // Розовая сфера-заглушка пока модель грузится
+    // Коренастая круглая картофельная заглушка пока модель грузится
     const placeholderGroup = new THREE.Group();
     const placeholderBody = new THREE.Mesh(
-      new THREE.SphereGeometry(0.85, 24, 20),
+      new THREE.SphereGeometry(0.95, 24, 20),
       new THREE.MeshStandardMaterial({ color: 0xff8da1, roughness: 0.45 })
     );
+    // Сжата по длине (X) и раздута по ширине/высоте (Y, Z), как толстая картошка!
+    placeholderBody.scale.set(0.84, 1.08, 1.12);
     placeholderBody.castShadow = true;
+
     const placeholderSnout = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.28, 0.32, 0.25, 16),
+      new THREE.CylinderGeometry(0.28, 0.32, 0.22, 16),
       new THREE.MeshStandardMaterial({ color: 0xff6b8b, roughness: 0.4 })
     );
     placeholderSnout.rotation.z = -Math.PI / 2;
-    placeholderSnout.position.set(0.82, -0.05, 0);
+    placeholderSnout.position.set(0.78, -0.04, 0);
     placeholderGroup.add(placeholderBody, placeholderSnout);
     pigSquashGroup.add(placeholderGroup);
 
     // Выразительные 3D-глаза поверх морды (белые сферы с чёрными зрачками)
     const eyesGroup = new THREE.Group();
-    const eyeWhiteGeo = new THREE.SphereGeometry(0.22, 18, 16);
+    const eyeWhiteGeo = new THREE.SphereGeometry(0.23, 18, 16);
     const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
-    const pupilGeo = new THREE.SphereGeometry(0.11, 14, 12);
+    const pupilGeo = new THREE.SphereGeometry(0.115, 14, 12);
     const pupilMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
-    const eyeOutlineGeo = new THREE.SphereGeometry(0.245, 18, 16);
+    const eyeOutlineGeo = new THREE.SphereGeometry(0.255, 18, 16);
 
     function makeGooglyEye(zOffset) {
       const eyeHolder = new THREE.Group();
-      eyeHolder.position.set(0.62, 0.32, zOffset);
+      eyeHolder.position.set(0.56, 0.34, zOffset);
 
       const white = new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat);
       const outline = new THREE.Mesh(eyeOutlineGeo, darkOutlineMat);
       const pupil = new THREE.Mesh(pupilGeo, pupilMat);
-      pupil.position.set(0.15, 0.02, 0);
+      pupil.position.set(0.155, 0.02, 0);
 
       eyeHolder.add(white, outline, pupil);
       eyesGroup.add(eyeHolder);
       return { holder: eyeHolder, pupil };
     }
 
-    const leftEye = makeGooglyEye(0.28);
-    const rightEye = makeGooglyEye(-0.28);
+    const leftEye = makeGooglyEye(0.31);
+    const rightEye = makeGooglyEye(-0.31);
     pigSquashGroup.add(eyesGroup);
 
     // Загрузка ./models/hryak.glb
@@ -732,7 +734,7 @@
           }
         });
 
-        // Вычисляем габариты для центрирования и масштаба под диаметр ~1.9
+        // Вычисляем исходные габариты для центрирования и базового масштаба
         const box = new THREE.Box3().setFromObject(model);
         const size = new THREE.Vector3();
         const center = new THREE.Vector3();
@@ -740,33 +742,45 @@
         box.getCenter(center);
 
         const maxDim = Math.max(size.x, size.y, size.z) || 1;
-        const targetDiameter = 1.9;
-        const scale = targetDiameter / maxDim;
+        const baseScale = 1.95 / maxDim;
 
-        // Оборачиваем для корректного поворота носом вправо (+X)
-        const modelWrapper = new THREE.Group();
-        model.position.sub(center); // центрируем в (0,0,0)
-        modelWrapper.add(model);
-        modelWrapper.scale.setScalar(scale);
+        // Центрируем модель в (0,0,0) и поворачиваем носом вправо (+X)
+        const orientedModel = new THREE.Group();
+        model.position.sub(center);
+        orientedModel.add(model);
+        // Стандартный glTF смотрит по +Z -> поворачиваем на +PI/2 вокруг Y, чтобы смотрел носом вправо (+X)
+        orientedModel.rotation.y = Math.PI / 2;
 
-        // Стандартные glTF-модели обычно смотрят по +Z или -Z. Поворачиваем носом вправо (+X):
-        modelWrapper.rotation.y = Math.PI / 2;
+        // Оборачиваем в контейнер пропорций «Мемная толстая картошка»:
+        // После поворота носом по +X:
+        // ось X — длина хряка (уменьшаем на 38% -> 0.62)
+        // ось Y — высота хряка (раздуваем на 20% -> 1.20)
+        // ось Z — ширина хряка (раздуваем на 20% -> 1.20)
+        const potatoWrapper = new THREE.Group();
+        potatoWrapper.add(orientedModel);
+        potatoWrapper.scale.set(
+          baseScale * 0.62,
+          baseScale * 1.20,
+          baseScale * 1.20
+        );
 
-        // Пересчитываем переднюю точку морды после поворота, чтобы глаза сидели чётко поверх морды
-        const scaledBox = new THREE.Box3().setFromObject(modelWrapper);
+        // Пересчитываем переднюю точку морды после сплющивания в картошку,
+        // чтобы 3D-глаза сидели ровно поверх морды и не тонули в пухлых щеках
+        potatoWrapper.updateMatrixWorld(true);
+        const scaledBox = new THREE.Box3().setFromObject(potatoWrapper);
         const frontX = scaledBox.max.x * 0.72;
-        const eyeY = scaledBox.max.y * 0.34;
-        const eyeZ = Math.min(0.32, (scaledBox.max.z - scaledBox.min.z) * 0.22);
+        const eyeY = scaledBox.max.y * 0.32;
+        const eyeZ = Math.min(0.36, (scaledBox.max.z - scaledBox.min.z) * 0.23);
 
         leftEye.holder.position.set(frontX, eyeY, eyeZ);
         rightEye.holder.position.set(frontX, eyeY, -eyeZ);
 
         pigSquashGroup.remove(placeholderGroup);
-        pigSquashGroup.add(modelWrapper);
+        pigSquashGroup.add(potatoWrapper);
       },
       undefined,
       (err) => {
-        console.warn('Не удалось загрузить ./models/hryak.glb, используется розовая сфера-заглушка:', err);
+        console.warn('Не удалось загрузить ./models/hryak.glb, используется круглая картофельная заглушка:', err);
       }
     );
 
@@ -857,7 +871,6 @@
       mesh.castShadow = true;
       mesh.receiveShadow = true;
 
-      // Тёмная мультяшная обводка рёбер
       const edges = new THREE.EdgesGeometry(geo);
       const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x2b1810, linewidth: 2 }));
       mesh.add(line);
@@ -963,7 +976,7 @@
     // 8. СОСТОЯНИЕ УРОВНЯ И ФИЗИКА
     // ==========================================
     const GRAVITY = -24.0;
-    const PIG_RADIUS = 0.88;
+    const PIG_RADIUS = 0.92;
     const MAX_PULL = 3.6;
     const LAUNCH_MULT = 8.4;
 
@@ -971,7 +984,7 @@
     let gameState = 'AIMING'; // AIMING | FLYING | SETTLE | VICTORY
     let isDragging = false;
     let dragStartScreen = new THREE.Vector2();
-    let pullVector = new THREE.Vector3(); // Вектор оттягивания (назад от рогатки)
+    let pullVector = new THREE.Vector3();
     let lastStretchTick = 0;
 
     // Физика Хряка
@@ -1003,33 +1016,25 @@
     }
 
     function buildLevel1() {
-      // Очистка старых объектов уровня
       while (levelObjectsGroup.children.length > 0) {
         levelObjectsGroup.remove(levelObjectsGroup.children[0]);
       }
       blocks = [];
 
-      // Башня справа на полосе грязи (x ~ 7.5 .. 10.5)
       const towerX = 8.4;
-      // Нижний ярус: две вертикальные колонны + центральная опора
       createWoodBlock(towerX - 1.05, 1.1, 0.55, 2.2, 1.4);
       createWoodBlock(towerX + 1.05, 1.1, 0.55, 2.2, 1.4);
       createWoodBlock(towerX, 0.65, 0.75, 1.3, 1.2);
 
-      // Горизонтальная балка перекрытия
       createWoodBlock(towerX, 2.42, 3.1, 0.44, 1.5, true);
 
-      // Второй ярус: две стойки
       createWoodBlock(towerX - 0.72, 3.39, 0.48, 1.5, 1.3);
       createWoodBlock(towerX + 0.72, 3.39, 0.48, 1.5, 1.3);
 
-      // Верхняя площадка для Шпиона
       createWoodBlock(towerX, 4.34, 2.35, 0.4, 1.45, true);
 
-      // Защитный ящик спереди
       createWoodBlock(towerX - 2.1, 0.65, 1.0, 1.3, 1.3);
 
-      // Шпион-капибара на вершине башни (y = 4.54)
       spy = createCapybaraSpy(towerX, 4.54);
     }
 
@@ -1071,7 +1076,6 @@
     // 9. УПРАВЛЕНИЕ ПАЛЬЦЕМ / МЫШЬЮ
     // ==========================================
     function getLaunchVelocity(pullVec) {
-      // Тянем назад (влево-вниз), летит вперёд (вправо-вверх)
       return new THREE.Vector3(
         -pullVec.x * LAUNCH_MULT,
         -pullVec.y * LAUNCH_MULT,
@@ -1107,12 +1111,10 @@
         dragStartScreen.set(clientX, clientY);
         pullVector.set(0, 0, 0);
       } else if (gameState === 'FLYING' && !dashUsed) {
-        // 1 рывок пузом в воздухе по тапу!
         dashUsed = true;
         dashAnimTimer = 0.35;
         eyeGooglyTimer = 0.5;
 
-        // Ускорение вперёд-вверх
         const currentSpeed = Math.max(12, pigVel.length());
         pigVel.x = Math.max(pigVel.x + 8.5, currentSpeed * 1.18);
         pigVel.y = Math.max(pigVel.y * 0.45 + 6.8, 6.2);
@@ -1138,11 +1140,9 @@
       const dx = (clientX - dragStartScreen.x) / Math.min(window.innerWidth, window.innerHeight);
       const dy = (clientY - dragStartScreen.y) / Math.min(window.innerWidth, window.innerHeight);
 
-      // Конвертируем движение пальца в вектор натяжения
       let px = dx * 11.5;
       let py = -dy * 11.5;
 
-      // Ограничиваем, чтобы игрок тянул преимущественно назад (влево)
       if (px > -0.25) px = -0.25;
       pullVector.set(px, py, 0);
 
@@ -1158,7 +1158,6 @@
       const angle = Math.atan2(launchVel.y, launchVel.x);
       pigRoot.rotation.z = angle;
 
-      // Сквош при натяжении
       const tension = pullVector.length() / MAX_PULL;
       squashTarget.set(1 - tension * 0.22, 1 + tension * 0.2, 1 + tension * 0.15);
 
@@ -1176,7 +1175,6 @@
       hideTrajectory();
 
       if (pullVector.length() < 0.65) {
-        // Слишком слабое натяжение — возвращаем на место
         pigPos.copy(SLING_ORIGIN);
         pigRoot.position.copy(pigPos);
         pigRoot.rotation.set(0, 0, 0);
@@ -1185,14 +1183,12 @@
         return;
       }
 
-      // ЗАПУСК!
       const launchVel = getLaunchVelocity(pullVector);
       pigVel.copy(launchVel);
       pigAngVel = -3.2;
       gameState = 'FLYING';
       eyeGooglyTimer = 0.6;
 
-      // Стретч при выстреле
       squashCurrent.set(1.38, 0.74, 0.78);
       squashTarget.set(1.08, 0.94, 0.96);
 
@@ -1242,7 +1238,6 @@
         const ny = dy / dist;
         const penetration = effectiveRadius - dist;
 
-        // Выталкиваем хряка из блока
         pigPos.x += nx * penetration * 0.7;
         pigPos.y += ny * penetration * 0.7;
 
@@ -1263,7 +1258,6 @@
           pigVel.y = pigVel.y * 0.68 + ny * impulse * 0.45;
           pigAngVel = -8;
 
-          // Сквош-удар
           squashCurrent.set(0.68, 1.32, 1.25);
           eyeGooglyTimer = 0.65;
 
@@ -1276,7 +1270,6 @@
     }
 
     function stepPhysics(dt) {
-      // 1. Движение Хряка
       if (gameState === 'FLYING' || gameState === 'SETTLE') {
         if (dashAnimTimer > 0) dashAnimTimer -= dt;
 
@@ -1285,7 +1278,6 @@
         pigRoot.position.copy(pigPos);
         pigRoot.rotation.z += pigAngVel * dt;
 
-        // Отскок от земли
         if (pigPos.y - PIG_RADIUS < GROUND_Y) {
           pigPos.y = GROUND_Y + PIG_RADIUS;
           if (Math.abs(pigVel.y) > 2.4) {
@@ -1300,12 +1292,10 @@
           pigAngVel = -pigVel.x * 0.9;
         }
 
-        // Столкновения хряка с блоками башни
         for (const b of blocks) {
           resolvePigBlockCollision(b);
         }
 
-        // Прямое попадание хряка в шпиона-капибару
         if (spy && !spy.defeated) {
           const spyCenter = new THREE.Vector3(spy.mesh.position.x, spy.mesh.position.y + 0.6, 0);
           const distToSpy = pigPos.distanceTo(spyCenter);
@@ -1322,7 +1312,6 @@
           }
         }
 
-        // Проверка остановки или вылета хряка за экран
         const speed = pigVel.length();
         if (pigPos.x > 18 || pigPos.x < -16 || speed < 0.75) {
           settleTimer += dt;
@@ -1334,13 +1323,11 @@
         }
       }
 
-      // 2. Простая аркадная физика деревянных блоков башни
       for (let i = 0; i < blocks.length; i++) {
         const b = blocks[i];
         const halfH = b.h * 0.5;
         const halfW = b.w * 0.5;
 
-        // Проверяем, есть ли опора снизу (земля или другой блок)
         let supportY = GROUND_Y;
         for (let j = 0; j < blocks.length; j++) {
           if (i === j) continue;
@@ -1360,7 +1347,6 @@
         b.mesh.position.y += b.vy * dt;
         b.mesh.rotation.z += b.angVel * dt;
 
-        // Столкновение блока с опорой / землёй
         if (b.mesh.position.y - halfH <= supportY) {
           if (b.vy < -4.5) {
             sfx.playThud(Math.min(0.8, Math.abs(b.vy) / 14));
@@ -1372,7 +1358,6 @@
           b.angVel *= 0.75;
         }
 
-        // Толчки между соседними блоками
         for (let j = i + 1; j < blocks.length; j++) {
           const o = blocks[j];
           const dx = o.mesh.position.x - b.mesh.position.x;
@@ -1391,7 +1376,6 @@
         }
       }
 
-      // 3. Физика Шпиона-Капибары
       if (spy && !spy.defeated) {
         let spySupportY = GROUND_Y;
         for (const b of blocks) {
@@ -1399,7 +1383,6 @@
           const bTop = b.mesh.position.y + b.h * 0.5;
           if (overlapX && bTop <= spy.mesh.position.y + 0.18 && bTop > spySupportY) {
             spySupportY = bTop;
-            // Передаём небольшую инерцию платформы
             spy.vx += b.vx * 0.08;
           }
         }
@@ -1414,7 +1397,6 @@
 
         if (spy.mesh.position.y <= spySupportY) {
           if (spy.vy < -5.5) {
-            // Сильно шлёпнулся вниз!
             sfx.playSpySqueak();
             spawnParticles(spy.mesh.position, 0xffda44, 14, 6);
           }
@@ -1424,7 +1406,6 @@
           spy.angVel *= 0.8;
         }
 
-        // Условия победы: Шпион сбит с башни (упал на землю y < 0.6) ИЛИ вылетел за правый край (x > 13.5)
         if (spy.mesh.position.y < 0.65 || spy.mesh.position.x > 13.5) {
           spy.defeated = true;
           gameState = 'VICTORY';
@@ -1453,21 +1434,17 @@
       const dt = Math.min(clock.getDelta(), 0.04);
       const elapsed = clock.getElapsedTime();
 
-      // Плавное движение облаков
       for (const c of clouds) {
         c.position.x += dt * 0.35;
         if (c.position.x > 22) c.position.x = -22;
       }
 
-      // Физика
       stepPhysics(dt);
 
-      // Плавный сквош-и-стретч хряка
       if (gameState === 'FLYING' && dashAnimTimer <= 0) {
         const spd = Math.min(pigVel.length() / 26, 0.28);
         squashTarget.set(1 + spd, 1 - spd * 0.65, 1 - spd * 0.65);
       } else if (gameState === 'AIMING' && !isDragging) {
-        // Лёгкое дыхание на рогатке
         const breath = Math.sin(elapsed * 4.5) * 0.04;
         squashTarget.set(1 - breath, 1 + breath, 1);
       }
@@ -1475,27 +1452,24 @@
       squashCurrent.lerp(squashTarget, Math.min(1, dt * 14));
       pigSquashGroup.scale.copy(squashCurrent);
 
-      // Смешные бегающие 3D-глаза хряка
       if (eyeGooglyTimer > 0) {
         eyeGooglyTimer -= dt;
         leftEye.pupil.position.set(
-          0.15,
+          0.155,
           Math.sin(elapsed * 38) * 0.07,
           Math.cos(elapsed * 34) * 0.07
         );
         rightEye.pupil.position.set(
-          0.15,
+          0.155,
           Math.cos(elapsed * 36) * 0.07,
           Math.sin(elapsed * 40) * 0.07
         );
       } else {
-        // Зрачки следят за направлением полёта или врагом
         const lookY = THREE.MathUtils.clamp(pigVel.y * 0.005, -0.05, 0.06);
-        leftEye.pupil.position.lerp(new THREE.Vector3(0.15, lookY, -0.02), dt * 10);
-        rightEye.pupil.position.lerp(new THREE.Vector3(0.15, lookY, 0.02), dt * 10);
+        leftEye.pupil.position.lerp(new THREE.Vector3(0.155, lookY, -0.02), dt * 10);
+        rightEye.pupil.position.lerp(new THREE.Vector3(0.155, lookY, 0.02), dt * 10);
       }
 
-      // Обновление частиц
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.life -= dt;
@@ -1511,7 +1485,6 @@
         p.mesh.scale.multiplyScalar(0.96);
       }
 
-      // Тряска камеры (Screen Shake)
       if (shakeTime > 0) {
         shakeTime -= dt;
         const mag = shakeIntensity * (shakeTime / 0.35);
@@ -1534,7 +1507,6 @@
       updateCameraFraming();
     });
 
-    // Старт первого уровня!
     buildLevel1();
     resetPigToSling(false);
     animate();
