@@ -67,10 +67,6 @@
       background: #00a8ff;
     }
 
-    .btn-purple {
-      background: #9c88ff;
-    }
-
     .btn-red {
       background: #ff5252;
     }
@@ -148,7 +144,7 @@
       max-width: 94vw;
     }
 
-    /* Оверлеи (Главное меню, Выбор уровня, Гардероб, Победа) */
+    /* Оверлеи (Главное меню, Выбор уровня, Победа) */
     .overlay-screen {
       position: fixed;
       inset: 0;
@@ -221,7 +217,7 @@
       border-radius: 24px;
     }
 
-    /* Карточка-модалка для уровней, гардероба и победы */
+    /* Карточка-модалка для уровней и победы */
     .modal-panel {
       background: linear-gradient(180deg, #fffaf0 0%, #ffeaa7 100%);
       border: 6px solid #2b1810;
@@ -306,65 +302,6 @@
       letter-spacing: 1px;
     }
 
-    /* Гардероб Хряка */
-    .hats-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin: 14px 0 18px;
-    }
-
-    .hat-card {
-      pointer-events: auto;
-      cursor: pointer;
-      background: #fff;
-      border: 4px solid #2b1810;
-      border-radius: 20px;
-      padding: 12px 10px;
-      box-shadow: 0 5px 0 #2b1810;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      transition: transform 0.08s ease;
-    }
-
-    .hat-card:active {
-      transform: translateY(4px);
-      box-shadow: 0 1px 0 #2b1810;
-    }
-
-    .hat-card.equipped {
-      background: #d4fc79;
-      border-color: #2b1810;
-    }
-
-    .hat-icon {
-      font-size: 34px;
-      line-height: 1;
-    }
-
-    .hat-name {
-      font-weight: 900;
-      font-size: 14px;
-      line-height: 1.2;
-    }
-
-    .hat-status {
-      font-family: 'Rubik Mono One', sans-serif;
-      font-size: 11px;
-      padding: 4px 10px;
-      border-radius: 12px;
-      border: 2px solid #2b1810;
-      background: #ffda44;
-    }
-
-    .hat-card.equipped .hat-status {
-      background: #4cd137;
-      color: #fff;
-      text-shadow: 1px 1px 0 #2b1810;
-    }
-
     /* Тост-уведомление в полёте */
     #toast-msg {
       position: fixed;
@@ -437,7 +374,6 @@
     <div class="menu-buttons">
       <button class="btn-cartoon btn-green" id="btn-play">▶ ИГРАТЬ</button>
       <button class="btn-cartoon btn-blue" id="btn-levels">🗺 УРОВНИ (1–10)</button>
-      <button class="btn-cartoon btn-purple" id="btn-wardrobe">👑 ГАРДЕРОБ</button>
     </div>
   </div>
 
@@ -448,16 +384,6 @@
       <div style="font-weight:900; font-size:13px;">🌲 1–3 Лес • 🚢 4–7 Порт • 🏴‍☠️ 8–10 Пиратский берег</div>
       <div class="levels-grid" id="levels-grid"></div>
       <button class="btn-cartoon btn-red" id="btn-levels-back">⬅ НАЗАД</button>
-    </div>
-  </div>
-
-  <!-- Экран Гардероба -->
-  <div id="wardrobe-screen" class="overlay-screen">
-    <div class="modal-panel">
-      <div class="modal-title">ГАРДЕРОБ ХРЯКА</div>
-      <div class="pill-badge pill-acorn" id="wardrobe-acorns" style="display:inline-block; margin-bottom:6px;">🌰 Доступно: 0</div>
-      <div class="hats-grid" id="hats-grid"></div>
-      <button class="btn-cartoon btn-red" id="btn-wardrobe-back">⬅ В МЕНЮ</button>
     </div>
   </div>
 
@@ -494,12 +420,6 @@
     // 1. СОХРАНЕНИЕ ПРОГРЕССА (LOCALSTORAGE)
     // =========================================================
     const STORAGE_KEY = 'hryak_state_v1_save';
-    const HATS_CATALOG = [
-      { id: 'bangs', name: 'Родная чёлка', icon: '🐷', price: 0 },
-      { id: 'mohawk', name: 'Красный ирокез', icon: '🤘', price: 6 },
-      { id: 'tricorn', name: 'Пиратская треуголка', icon: '🏴‍☠️', price: 14 },
-      { id: 'crown', name: 'Золотая корона Борова', icon: '👑', price: 24 }
-    ];
 
     function loadProgress() {
       try {
@@ -509,9 +429,7 @@
           return {
             acorns: typeof parsed.acorns === 'number' ? parsed.acorns : 0,
             unlockedLevel: typeof parsed.unlockedLevel === 'number' ? parsed.unlockedLevel : 1,
-            stars: parsed.stars || {},
-            ownedHats: Array.isArray(parsed.ownedHats) ? parsed.ownedHats : ['bangs'],
-            equippedHat: parsed.equippedHat || 'bangs'
+            stars: parsed.stars || {}
           };
         }
       } catch (e) {
@@ -520,9 +438,7 @@
       return {
         acorns: 0,
         unlockedLevel: 1,
-        stars: {},
-        ownedHats: ['bangs'],
-        equippedHat: 'bangs'
+        stars: {}
       };
     }
 
@@ -764,8 +680,7 @@
     let currentSceneHalfSpanX = 11.5;
     let currentSceneMidX = 1.5;
 
-    // Пункт 5: Приближаем камеру на портретном экране на 20-25% (коэффициент ~0.82 вместо 1.08),
-    // чтобы рогатка слева и башня справа занимали большую часть ширины экрана телефона и не выглядели мелкими
+    // Пункт 4: Нормальная дистанция камеры — отодвигаем подальше, чтобы вся сцена целиком свободно помещалась в кадр
     function updateCameraFraming() {
       const w = window.innerWidth;
       const h = window.innerHeight;
@@ -778,14 +693,14 @@
 
       if (h > w) {
         const requiredZ = currentSceneHalfSpanX / Math.tan(hFovRad * 0.5);
-        const distZ = THREE.MathUtils.clamp(requiredZ * 0.82, 21.5, 45);
-        baseCamPos.set(currentSceneMidX, 4.9, distZ);
-        baseCamLook.set(currentSceneMidX, 3.3, 0);
+        const distZ = THREE.MathUtils.clamp(requiredZ * 1.14, 29, 60);
+        baseCamPos.set(currentSceneMidX, 5.6, distZ);
+        baseCamLook.set(currentSceneMidX, 3.7, 0);
       } else {
         const requiredZ = currentSceneHalfSpanX / Math.tan(hFovRad * 0.5);
-        const distZ = Math.max(21.0, requiredZ * 0.98);
-        baseCamPos.set(currentSceneMidX + 0.4, 5.0, distZ);
-        baseCamLook.set(currentSceneMidX + 0.4, 3.5, 0);
+        const distZ = Math.max(23.5, requiredZ * 1.06);
+        baseCamPos.set(currentSceneMidX + 0.5, 5.1, distZ);
+        baseCamLook.set(currentSceneMidX + 0.5, 3.6, 0);
       }
     }
 
@@ -809,20 +724,133 @@
     scene.add(dirLight);
 
     // =========================================================
-    // 4. ПАЛИТРА KENNEY (./models/colormap.png) И КЕШИРУЮЩИЙ ЗАГРУЗЧИК
+    // 4. ПРОЦЕДУРНАЯ ПОКРАСКА МОДЕЛЕЙ И КЕШИРУЮЩИЙ ЗАГРУЗЧИК
     // =========================================================
-    const textureLoader = new THREE.TextureLoader();
-    const colormapTexture = textureLoader.load('./models/colormap.png');
-    colormapTexture.colorSpace = THREE.SRGBColorSpace;
-    colormapTexture.flipY = false;
-
     const gltfLoader = new GLTFLoader();
-    const modelCache = new Map(); // filename -> Promise<{ scene: THREE.Group, animations: THREE.AnimationClip[] }>
-    const activeMixers = []; // AnimationMixer для анимированных моделей (например, donkey.glb)
+    const modelCache = new Map();
+    const activeMixers = [];
+
+    // Пункт 2: Чистая процедурная покраска материалов (MeshStandardMaterial с roughness: 0.75) по имени файла
+    function applyProceduralMaterialByFilename(root, filename) {
+      const name = filename.toLowerCase();
+
+      // 1. Контейнеры: cargo-container-a (красный), cargo-container-b (синий), cargo-container-c (жёлтый)
+      if (name.includes('cargo-container')) {
+        let hex = 0xe53935;
+        if (name.includes('cargo-container-b')) hex = 0x1e88e5;
+        else if (name.includes('cargo-container-c')) hex = 0xfdd835;
+
+        const mat = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.75 });
+        root.traverse((child) => {
+          if (child.isMesh) child.material = mat;
+        });
+        return;
+      }
+
+      // 2. Песок и грязь: patch-sand (0xf4d078), patch-dirt (0x6d4c41)
+      if (name.includes('patch-sand') && !name.includes('foliage')) {
+        const mat = new THREE.MeshStandardMaterial({ color: 0xf4d078, roughness: 0.75 });
+        root.traverse((child) => {
+          if (child.isMesh) child.material = mat;
+        });
+        return;
+      }
+      if (name.includes('patch-dirt')) {
+        const mat = new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.75 });
+        root.traverse((child) => {
+          if (child.isMesh) child.material = mat;
+        });
+        return;
+      }
+
+      // 3. Камни и шестерёнки (stones, rocks, cog): серый металл/камень 0x78909c
+      if (name.includes('stones') || name.includes('rocks') || name.includes('cog')) {
+        const mat = new THREE.MeshStandardMaterial({ color: 0x78909c, roughness: 0.75 });
+        root.traverse((child) => {
+          if (child.isMesh) child.material = mat;
+        });
+        return;
+      }
+
+      // 4. Пальмы, деревья, трава, листва (palm, tree, grass, foliage):
+      // сочный зелёный (0x4caf50) для листвы/кроны и коричневый (0x795548) для стволов
+      if (name.includes('palm') || name.includes('tree') || name.includes('grass') || name.includes('foliage')) {
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x4caf50, roughness: 0.75 });
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x795548, roughness: 0.75 });
+        const sandBaseMat = new THREE.MeshStandardMaterial({ color: 0xf4d078, roughness: 0.75 });
+
+        const box = new THREE.Box3().setFromObject(root);
+        const totalH = box.max.y - box.min.y || 1;
+        const isPureGrass = (name.includes('grass') || name.includes('foliage')) && !name.includes('palm') && !name.includes('tree');
+
+        root.traverse((child) => {
+          if (!child.isMesh) return;
+          const mName = (child.name + ' ' + (child.material ? child.material.name : '')).toLowerCase();
+
+          if (name.includes('patch-sand-foliage') && (mName.includes('sand') || mName.includes('patch') || mName.includes('ground'))) {
+            child.material = sandBaseMat;
+            return;
+          }
+          if (isPureGrass) {
+            child.material = leafMat;
+            return;
+          }
+
+          if (mName.includes('trunk') || mName.includes('wood') || mName.includes('bark') || mName.includes('stem')) {
+            child.material = trunkMat;
+          } else if (mName.includes('leaf') || mName.includes('leaves') || mName.includes('foliage') || mName.includes('crown')) {
+            child.material = leafMat;
+          } else {
+            // Определяем по высоте центра меша: нижняя часть — ствол, верхняя крона — листва
+            const mBox = new THREE.Box3().setFromObject(child);
+            const mCenterY = (mBox.min.y + mBox.max.y) * 0.5;
+            const relY = (mCenterY - box.min.y) / totalH;
+            child.material = relY < 0.45 ? trunkMat : leafMat;
+          }
+        });
+        return;
+      }
+
+      // 5. Бочки, заборы, трамплины, мачты, корабли, постройки, лестницы
+      // (barrel, fence, ramp, ship, mast, building, ladder): тёплое дерево 0x8d6e63 и 0xa1887f
+      if (
+        name.includes('barrel') ||
+        name.includes('fence') ||
+        name.includes('ramp') ||
+        name.includes('ship') ||
+        name.includes('boat') ||
+        name.includes('mast') ||
+        name.includes('building') ||
+        name.includes('ladder')
+      ) {
+        const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x8d6e63, roughness: 0.75 });
+        const lightWoodMat = new THREE.MeshStandardMaterial({ color: 0xa1887f, roughness: 0.75 });
+        let meshIndex = 0;
+        root.traverse((child) => {
+          if (child.isMesh) {
+            child.material = meshIndex % 2 === 0 ? darkWoodMat : lightWoodMat;
+            meshIndex++;
+          }
+        });
+        return;
+      }
+
+      // Для прочих вспомогательных объектов (батут, палатка, грузовые кучи, яма, пушка, флаг)
+      let extraHex = 0xa1887f;
+      if (name.includes('button-floor')) extraHex = 0xff3f34;
+      else if (name.includes('tent') || name.includes('cargo-pile')) extraHex = 0xd4a373;
+      else if (name.includes('cannon') || name.includes('hole')) extraHex = 0x546e7a;
+      else if (name.includes('flag')) extraHex = 0x8d6e63;
+
+      const defaultMat = new THREE.MeshStandardMaterial({ color: extraHex, roughness: 0.75 });
+      root.traverse((child) => {
+        if (child.isMesh) child.material = defaultMat;
+      });
+    }
 
     function createFallbackPrimitive(filename) {
       const group = new THREE.Group();
-      const mat = (col) => new THREE.MeshStandardMaterial({ color: col, roughness: 0.65 });
+      const mat = (col) => new THREE.MeshStandardMaterial({ color: col, roughness: 0.75 });
 
       if (filename.includes('hryak')) {
         const body = new THREE.Mesh(
@@ -844,44 +872,37 @@
         ear2.position.z = -0.2;
         group.add(body, head, ear1, ear2);
       } else if (filename.includes('barrel')) {
-        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.0, 14), mat(0xb87434));
-        group.add(m);
+        group.add(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.0, 14), mat(0x8d6e63)));
       } else if (filename.includes('cargo-container')) {
-        const col = filename.endsWith('-a.glb') ? 0xe84118 : filename.endsWith('-b.glb') ? 0x0097e6 : 0x44bd32;
-        const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.05, 1.1), mat(col));
-        group.add(m);
+        const col = filename.endsWith('-a.glb') ? 0xe53935 : filename.endsWith('-b.glb') ? 0x1e88e5 : 0xfdd835;
+        group.add(new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.05, 1.1), mat(col)));
       } else if (filename.includes('button-floor')) {
-        const base = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.22, 1.3), mat(0x353b48));
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.22, 1.3), mat(0x78909c));
         const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.55, 0.18, 16), mat(0xff3f34));
         pad.position.y = 0.16;
         group.add(base, pad);
       } else if (filename.includes('ramp')) {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.45, 1.4), mat(0xffa801));
+        const m = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.45, 1.4), mat(0xa1887f));
         m.rotation.z = 0.32;
         group.add(m);
       } else if (filename.includes('cog')) {
-        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.28, 12), mat(0x7f8fa6));
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.28, 12), mat(0x78909c));
         m.rotation.x = Math.PI / 2;
         group.add(m);
       } else if (filename.includes('palm') || filename.includes('tree')) {
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 2.2, 8), mat(0x8c5228));
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 2.2, 8), mat(0x795548));
         trunk.position.y = 1.1;
-        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05), mat(filename.includes('palm') ? 0x4cd137 : 0x2ecc71));
+        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05), mat(0x4caf50));
         crown.position.y = 2.4;
         group.add(trunk, crown);
       } else if (filename.includes('ship') || filename.includes('boat')) {
-        const hull = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.9, 1.4), mat(0x6d3b1e));
+        const hull = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.9, 1.4), mat(0x8d6e63));
         hull.position.y = 0.45;
-        const sail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.8, 1.1), mat(0xf5f6fa));
+        const sail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.8, 1.1), mat(0xa1887f));
         sail.position.y = 1.6;
         group.add(hull, sail);
-      } else if (filename.includes('tent')) {
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(1.2, 1.5, 5), mat(0xe1b12c));
-        cone.position.y = 0.75;
-        group.add(cone);
       } else {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.0, 1.0), mat(0xd99b52));
-        group.add(m);
+        group.add(new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.0, 1.0), mat(0xa1887f)));
       }
 
       group.traverse((c) => {
@@ -908,18 +929,11 @@
             if (child.isMesh) {
               child.castShadow = true;
               child.receiveShadow = true;
-              // Пункт 1: для всех моделей Kenney (кроме hryak.glb и donkey.glb) назначаем палитру ./models/colormap.png
-              if (!isHeroOrDonkey && child.material) {
-                const mats = Array.isArray(child.material) ? child.material : [child.material];
-                mats.forEach((mat) => {
-                  if (!mat) return;
-                  mat.map = colormapTexture;
-                  if (mat.color) mat.color.setHex(0xffffff);
-                  mat.needsUpdate = true;
-                });
-              }
             }
           });
+          if (!isHeroOrDonkey) {
+            applyProceduralMaterialByFilename(root, filename);
+          }
           resolve({ scene: root, animations: gltf.animations || [] });
         };
 
@@ -928,7 +942,6 @@
           onLoaded,
           undefined,
           () => {
-            // Пункт 2: фоллбэк на ./models/Donkey.glb если файл на сервере с заглавной буквы
             if (filename === 'donkey.glb') {
               gltfLoader.load(
                 './models/Donkey.glb',
@@ -955,8 +968,8 @@
       const {
         targetMaxDim = null,
         targetHeight = null,
-        targetSize = null, // {x, y, z}
-        centerAnchor = 'center', // 'center' | 'bottom'
+        targetSize = null,
+        centerAnchor = 'center',
         rotY = 0,
         rotX = 0,
         rotZ = 0,
@@ -989,7 +1002,6 @@
       wrapper.add(tempFallback);
 
       loadModelTemplate(filename).then(({ scene: template, animations }) => {
-        // SkeletonUtils.clone корректно клонирует как обычные меши, так и SkinnedMesh с костями (например, donkey.glb)
         const clone = SkeletonUtils.clone(template);
         const inner = new THREE.Group();
         inner.rotation.set(rotX, rotY, rotZ);
@@ -1002,7 +1014,6 @@
         box.getSize(size);
         box.getCenter(center);
 
-        // Центрируем по X и Z; по Y — либо по центру, либо ставим основанием на Y=0
         clone.position.x -= center.x;
         clone.position.z -= center.z;
         if (centerAnchor === 'bottom') {
@@ -1033,7 +1044,7 @@
     }
 
     // =========================================================
-    // 5. РОГАТКА, ТРАЕКТОРИЯ И ГЕРОЙ (HRYAK.GLB + ГАРДЕРОБ)
+    // 5. РОГАТКА, ТРАЕКТОРИЯ И ГЕРОЙ (ЧИСТЫЙ HRYAK.GLB БЕЗ НАКЛАДОК)
     // =========================================================
     const darkOutlineMat = new THREE.MeshBasicMaterial({ color: 0x2b1810, side: THREE.BackSide });
     const slingshotGroup = new THREE.Group();
@@ -1084,81 +1095,14 @@
       rightBand.scale.set(1, 1, rightForkTip.distanceTo(targetPos));
     }
 
-    // Герой Хряк
+    // Пункт 1 и Пункт 3: Чистый Хряк без кодовых шапок/накладок и со строго равномерным масштабом 1:1:1
     const pigRoot = new THREE.Group();
     pigRoot.position.copy(SLING_ORIGIN);
     scene.add(pigRoot);
 
-    const pigSquashGroup = new THREE.Group();
-    pigRoot.add(pigSquashGroup);
+    const pigUniformScaleGroup = new THREE.Group();
+    pigRoot.add(pigUniformScaleGroup);
 
-    // Контейнер для головных уборов из Гардероба
-    const hatMount = new THREE.Group();
-    hatMount.position.set(0.05, 0.76, 0);
-    pigSquashGroup.add(hatMount);
-
-    function buildHatMesh(hatId) {
-      while (hatMount.children.length > 0) {
-        hatMount.remove(hatMount.children[0]);
-      }
-      if (hatId === 'bangs') return;
-
-      if (hatId === 'mohawk') {
-        const redMat = new THREE.MeshStandardMaterial({ color: 0xff2e4c, roughness: 0.35 });
-        for (let i = 0; i < 5; i++) {
-          const spike = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.44, 10), redMat);
-          const xOff = -0.35 + i * 0.18;
-          spike.position.set(xOff, 0.14, 0);
-          spike.rotation.z = -0.25 + (i - 2) * 0.12;
-          spike.castShadow = true;
-          hatMount.add(spike);
-        }
-      } else if (hatId === 'tricorn') {
-        const hatMat = new THREE.MeshStandardMaterial({ color: 0x262220, roughness: 0.7 });
-        const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd32a, metalness: 0.35, roughness: 0.3 });
-        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.28, 16), hatMat);
-        crown.position.y = 0.12;
-        hatMount.add(crown);
-
-        for (let i = 0; i < 3; i++) {
-          const angle = (i * Math.PI * 2) / 3;
-          const flap = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.24, 0.08), hatMat);
-          flap.position.set(Math.cos(angle) * 0.34, 0.12, Math.sin(angle) * 0.34);
-          flap.rotation.y = -angle + Math.PI / 2;
-          flap.rotation.x = 0.22;
-          hatMount.add(flap);
-        }
-        const emblem = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), goldMat);
-        emblem.position.set(0.38, 0.15, 0);
-        hatMount.add(emblem);
-      } else if (hatId === 'crown') {
-        const goldMat = new THREE.MeshStandardMaterial({
-          color: 0xffd32a,
-          emissive: 0xff9f1a,
-          emissiveIntensity: 0.18,
-          metalness: 0.4,
-          roughness: 0.25
-        });
-        const gemMat = new THREE.MeshStandardMaterial({ color: 0xff2e4c, roughness: 0.2 });
-        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.32, 0.22, 16), goldMat);
-        base.position.y = 0.1;
-        hatMount.add(base);
-
-        const spikes = 6;
-        for (let i = 0; i < spikes; i++) {
-          const a = (i / spikes) * Math.PI * 2;
-          const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.22, 8), goldMat);
-          tooth.position.set(Math.cos(a) * 0.32, 0.28, Math.sin(a) * 0.32);
-          hatMount.add(tooth);
-
-          const gem = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), gemMat);
-          gem.position.set(Math.cos(a) * 0.35, 0.1, Math.sin(a) * 0.35);
-          hatMount.add(gem);
-        }
-      }
-    }
-
-    // Загружаем hryak.glb в оригинальных пропорциях, без накладных глаз, со светло-бежевым осветлением
     const pigModelHolder = spawnModelAsync('hryak.glb', {
       targetMaxDim: 1.9,
       centerAnchor: 'center',
@@ -1186,13 +1130,9 @@
             });
           }
         });
-
-        const box = new THREE.Box3().setFromObject(inner);
-        hatMount.position.set(0.04, box.max.y - 0.08, 0);
       }
     });
-    pigSquashGroup.add(pigModelHolder);
-    buildHatMesh(saveData.equippedHat);
+    pigUniformScaleGroup.add(pigModelHolder);
 
     // Пунктирная траектория
     const DOTS_COUNT = 22;
@@ -1542,7 +1482,7 @@
 
         const mud = new THREE.Mesh(
           new THREE.BoxGeometry(18, 0.14, 8.5),
-          new THREE.MeshStandardMaterial({ color: 0x6e4427, roughness: 0.95 })
+          new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.95 })
         );
         mud.position.set(8.5, 0.03, 0);
         mud.receiveShadow = true;
@@ -1611,11 +1551,11 @@
       } else if (biome === 'pirate') {
         scene.background = new THREE.Color(0x54c6ff);
         scene.fog = new THREE.FogExp2(0x9be7ff, 0.0075);
-        hemiLight.groundColor.setHex(0xf6e58d);
+        hemiLight.groundColor.setHex(0xf4d078);
 
         const sand = new THREE.Mesh(
           new THREE.BoxGeometry(110, 6, 18),
-          new THREE.MeshStandardMaterial({ color: 0xf6d365, roughness: 0.9 })
+          new THREE.MeshStandardMaterial({ color: 0xf4d078, roughness: 0.9 })
         );
         sand.position.set(0, -3, 2);
         sand.receiveShadow = true;
@@ -1667,8 +1607,7 @@
     let activeAcorns = [];
     let levelCollectedAcorns = 0;
 
-    // Пункт 2: Осёл-шпион (./models/donkey.glb с фоллбэком ./models/Donkey.glb),
-    // авто-масштаб по Box3 под высоту ~1.6, мордой влево (-X), розовый пятак с 2 ноздрями, AnimationMixer (Idle)
+    // Пункт 1: Чистая оригинальная модель осла (donkey.glb / Donkey.glb) без кодового пятака-накладки
     function createDonkeySpy(x, y) {
       const container = new THREE.Group();
       container.position.set(x, y, 0);
@@ -1677,39 +1616,7 @@
         targetHeight: 1.6,
         centerAnchor: 'bottom',
         rotY: -Math.PI / 2,
-        onReady: (inner, clone, animations) => {
-          inner.updateMatrixWorld(true);
-          const box = new THREE.Box3().setFromObject(inner);
-          const size = new THREE.Vector3();
-          box.getSize(size);
-
-          // Накладной розовый цилиндр-пятак с двумя тёмными ноздрями на кончике морды (-X)
-          const snoutGroup = new THREE.Group();
-          const pinkMat = new THREE.MeshStandardMaterial({ color: 0xff7eb3, roughness: 0.35 });
-          const nostrilMat = new THREE.MeshBasicMaterial({ color: 0x2b1810 });
-
-          const snoutCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.21, 0.16, 16), pinkMat);
-          snoutCyl.rotation.z = Math.PI / 2;
-          snoutGroup.add(snoutCyl);
-
-          [-0.06, 0.06].forEach((nz) => {
-            const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), nostrilMat);
-            nostril.position.set(-0.082, 0.01, nz);
-            snoutGroup.add(nostril);
-          });
-
-          const strap = new THREE.Mesh(
-            new THREE.TorusGeometry(0.24, 0.022, 8, 20),
-            new THREE.MeshBasicMaterial({ color: 0xffffff })
-          );
-          strap.rotation.y = Math.PI / 2;
-          strap.position.set(0.22, 0.02, 0);
-          snoutGroup.add(strap);
-
-          snoutGroup.position.set(box.min.x - 0.03, box.min.y + size.y * 0.56, 0);
-          inner.add(snoutGroup);
-
-          // Запуск первой анимации (Idle) через THREE.AnimationMixer, если она есть в модели
+        onReady: (_inner, clone, animations) => {
           if (animations && animations.length > 0) {
             const mixer = new THREE.AnimationMixer(clone);
             const idleClip = animations.find((a) => /idle/i.test(a.name)) || animations[0];
@@ -1754,8 +1661,8 @@
       cfg.blocks.forEach((b) => { maxRightX = Math.max(maxRightX, b.x + b.w * 0.6); });
       cfg.enemies.forEach((e) => { maxRightX = Math.max(maxRightX, e.x + 1.0); });
 
-      const leftBound = SLING_X - 2.1;
-      const rightBound = maxRightX + 1.1;
+      const leftBound = SLING_X - 2.4;
+      const rightBound = maxRightX + 1.4;
       currentSceneMidX = (leftBound + rightBound) * 0.5;
       currentSceneHalfSpanX = (rightBound - leftBound) * 0.5;
       updateCameraFraming();
@@ -1782,7 +1689,7 @@
         });
       });
 
-      // 2. Ослы-шпионы в накладных пятаках
+      // 2. Ослы-шпионы
       cfg.enemies.forEach((e) => {
         activeEnemies.push(createDonkeySpy(e.x, e.y));
       });
@@ -1859,7 +1766,6 @@
     const GRAVITY = -24.0;
     const PIG_RADIUS = 0.88;
     const MAX_PULL = 3.6;
-    // Пункт 4: Увеличенная в 1.45 раза сила выстрела (8.6 * 1.45 = 12.47)
     const LAUNCH_MULT = 8.6 * 1.45;
 
     let currentLevelIdx = 0;
@@ -1876,15 +1782,9 @@
     let pigAngVel = 0;
     let dashUsed = false;
     let dashAnimTimer = 0;
-    // Пункт 3: Хряк остаётся круглым в полёте, только краткий ударный сквош (макс 12% на 0.12 сек)
-    let impactSquashTimer = 0;
-    let squashCurrent = new THREE.Vector3(1, 1, 1);
+    // Пункт 3: Только равномерный масштаб по всем осям (scale.setScalar(1.15) на 0.15 сек при надувании пуза)
+    let bellyPuffTimer = 0;
     let settleTimer = 0;
-
-    function triggerImpactSquash() {
-      impactSquashTimer = 0.12;
-      squashCurrent.set(0.88, 1.12, 1.08);
-    }
 
     const hudEl = document.getElementById('hud');
     const hudLevelInfo = document.getElementById('hud-level-info');
@@ -1919,13 +1819,12 @@
       pigAngVel = 0;
       dashUsed = false;
       dashAnimTimer = 0;
-      impactSquashTimer = 0;
+      bellyPuffTimer = 0;
       settleTimer = 0;
 
       pigRoot.position.copy(pigPos);
       pigRoot.rotation.set(0, 0, 0);
-      squashCurrent.set(1, 1, 1);
-      pigSquashGroup.scale.set(1, 1, 1);
+      pigUniformScaleGroup.scale.setScalar(1.0);
 
       updateSlingshotBands(pigPos, true);
       hideTrajectory();
@@ -1977,14 +1876,13 @@
       } else if (flightState === 'FLYING' && !dashUsed) {
         dashUsed = true;
         dashAnimTimer = 0.35;
+        // Пункт 3: Равномерное надувание пуза по всем осям (scale.setScalar(1.15) на 0.15 сек)
+        bellyPuffTimer = 0.15;
 
         const currentSpeed = Math.max(12, pigVel.length());
         pigVel.x = Math.max(pigVel.x + 8.5, currentSpeed * 1.15);
         pigVel.y = Math.max(pigVel.y * 0.45 + 6.8, 6.2);
         pigAngVel = -12;
-
-        // В полёте остаётся ровным круглым (без растяжения)
-        squashCurrent.set(1, 1, 1);
 
         sfx.playBellyDash();
         triggerShake(0.32, 0.2);
@@ -1994,7 +1892,6 @@
       }
     }
 
-    // Пункт 4: Честный расчёт натяжения pullVec по обеим осям на 360 градусов (без обрезания по горизонтали)
     function onPointerMove(e) {
       if (!isDragging || screenMode !== 'PLAYING' || flightState !== 'AIMING') return;
       const clientX = e.touches ? e.touches[0].clientX : e.clientX;
@@ -2021,8 +1918,7 @@
         pigRoot.rotation.z = Math.atan2(launchVel.y, launchVel.x);
       }
 
-      // При натяжении хряк остаётся круглым (1, 1, 1)
-      squashCurrent.set(1, 1, 1);
+      pigUniformScaleGroup.scale.setScalar(1.0);
 
       const tension = pullVector.length() / MAX_PULL;
       if (Math.abs(tension - lastStretchTick) > 0.16) {
@@ -2042,12 +1938,11 @@
       isDragging = false;
       hideTrajectory();
 
-      // Пункт 4: Минимальный порог запуска проверяем по общей длине pullVec.length() > 0.35
       if (pullVector.length() <= 0.35) {
         pigPos.copy(SLING_ORIGIN);
         pigRoot.position.copy(pigPos);
         pigRoot.rotation.set(0, 0, 0);
-        squashCurrent.set(1, 1, 1);
+        pigUniformScaleGroup.scale.setScalar(1.0);
         updateSlingshotBands(pigPos, true);
         return;
       }
@@ -2056,9 +1951,7 @@
       pigVel.copy(launchVel);
       pigAngVel = -3.2;
       flightState = 'FLYING';
-
-      // Хряк остаётся круглым при запуске и в полёте
-      squashCurrent.set(1, 1, 1);
+      pigUniformScaleGroup.scale.setScalar(1.0);
 
       updateSlingshotBands(SLING_ORIGIN, false);
       sfx.playOinkLaunch();
@@ -2084,7 +1977,7 @@
       const dx = pigPos.x - closestX;
       const dy = pigPos.y - closestY;
       const distSq = dx * dx + dy * dy;
-      const effectiveRadius = dashAnimTimer > 0 ? PIG_RADIUS * 1.25 : PIG_RADIUS;
+      const effectiveRadius = dashAnimTimer > 0 ? PIG_RADIUS * 1.15 : PIG_RADIUS;
 
       if (distSq < effectiveRadius * effectiveRadius) {
         const dist = Math.sqrt(distSq) || 0.001;
@@ -2111,22 +2004,19 @@
           pigVel.y = pigVel.y * 0.68 + ny * impulse * 0.45;
           pigAngVel = -8;
 
-          triggerImpactSquash();
           const intensity = THREE.MathUtils.clamp(impactSpeed / 14, 0.25, 1.2);
           sfx.playThud(intensity);
           triggerShake(0.42 * intensity, 0.22);
-          spawnParticles(new THREE.Vector3(closestX, closestY, 0), 0xd99b52, 10, 6);
+          spawnParticles(new THREE.Vector3(closestX, closestY, 0), 0x8d6e63, 10, 6);
         }
       }
     }
 
     function stepPhysics(dt, elapsed) {
-      // Обновление анимаций моделей (Idle у осла-шпиона)
       for (const mixer of activeMixers) {
         mixer.update(dt);
       }
 
-      // Вращение золотых желудей и шестерёнок
       activeAcorns.forEach((a) => {
         if (a.collected) return;
         a.mesh.rotation.y += dt * 2.8;
@@ -2185,7 +2075,6 @@
             pigVel.x = Math.max(pigVel.x * 1.08, 10.5);
             pigAngVel = -10;
             t.bounceTimer = 0.35;
-            triggerImpactSquash();
             sfx.playSpringBounce();
             triggerShake(0.32, 0.2);
             spawnParticles(new THREE.Vector3(t.x, t.y + 0.2, 0), 0xff3f34, 12, 6.5);
@@ -2200,10 +2089,9 @@
             pigVel.x = Math.max(pigVel.x * 1.25, 17.5);
             pigVel.y = Math.max(pigVel.y + 10.0, 13.5);
             pigAngVel = -11;
-            triggerImpactSquash();
             sfx.playSpringBounce();
             triggerShake(0.3, 0.18);
-            spawnParticles(new THREE.Vector3(r.x, r.y + 0.3, 0), 0xffa801, 12, 6);
+            spawnParticles(new THREE.Vector3(r.x, r.y + 0.3, 0), 0xa1887f, 12, 6);
             showToast('🚀 ТРАМПЛИН!');
           }
         });
@@ -2220,10 +2108,9 @@
             pigVel.x = nx * 14.0 + 3.0;
             pigVel.y = Math.max(ny * 14.0, 6.5);
             pigAngVel = 15;
-            triggerImpactSquash();
             sfx.playThud(1.15);
             triggerShake(0.45, 0.25);
-            spawnParticles(new THREE.Vector3(c.x, c.y, 0), 0xdfe4ea, 14, 7.5);
+            spawnParticles(new THREE.Vector3(c.x, c.y, 0), 0x78909c, 14, 7.5);
             showToast('⚙️ ШЕСТЕРЁНКА!');
           }
         });
@@ -2234,8 +2121,7 @@
           if (Math.abs(pigVel.y) > 2.4) {
             sfx.playThud(Math.min(1, Math.abs(pigVel.y) / 14));
             triggerShake(0.24, 0.15);
-            spawnParticles(new THREE.Vector3(pigPos.x, 0.1, 0), 0xffeaa7, 8, 4);
-            triggerImpactSquash();
+            spawnParticles(new THREE.Vector3(pigPos.x, 0.1, 0), 0x4caf50, 8, 4);
           }
           pigVel.y = -pigVel.y * 0.42;
           pigVel.x *= 0.76;
@@ -2259,8 +2145,7 @@
             sfx.playThud(1.1);
             sfx.playDonkeyBray();
             triggerShake(0.55, 0.32);
-            spawnParticles(spyCenter, 0xff7eb3, 16, 7.5);
-            triggerImpactSquash();
+            spawnParticles(spyCenter, 0xffda44, 16, 7.5);
           }
         }
 
@@ -2304,7 +2189,7 @@
         if (b.mesh.position.y - halfH <= supportY) {
           if (b.vy < -4.5) {
             sfx.playThud(Math.min(0.8, Math.abs(b.vy) / 14));
-            spawnParticles(new THREE.Vector3(b.mesh.position.x, supportY, 0), 0xb87434, 6, 3.5);
+            spawnParticles(new THREE.Vector3(b.mesh.position.x, supportY, 0), 0x8d6e63, 6, 3.5);
           }
           b.mesh.position.y = supportY + halfH;
           b.vy = 0;
@@ -2365,7 +2250,7 @@
           sfx.playDonkeyBray();
           triggerShake(0.55, 0.32);
           spawnParticles(new THREE.Vector3(spy.mesh.position.x, spy.mesh.position.y + 0.7, 0), 0xffda44, 22, 8.5);
-          spawnParticles(new THREE.Vector3(spy.mesh.position.x, spy.mesh.position.y + 0.7, 0), 0xff7eb3, 14, 7);
+          spawnParticles(new THREE.Vector3(spy.mesh.position.x, spy.mesh.position.y + 0.7, 0), 0x4caf50, 14, 7);
         } else {
           remainingSpies++;
         }
@@ -2398,7 +2283,7 @@
           document.getElementById('victory-desc').textContent =
             attempt === 1
               ? 'Идеальный выстрел! Ослы-шпионы разоблачены с 1-й попытки!'
-              : `Все шпионы в накладных пятаках выбиты за ${attempt} попыток!`;
+              : `Все шпионы выбиты за ${attempt} попыток!`;
 
           const nextBtn = document.getElementById('btn-victory-next');
           nextBtn.textContent = currentLevelIdx + 1 < LEVELS.length ? 'ДАЛЬШЕ ➔' : 'В МЕНЮ 👑';
@@ -2408,17 +2293,15 @@
     }
 
     // =========================================================
-    // 10. УПРАВЛЕНИЕ ЭКРАНАМИ МЕНЮ, ВЫБОРОМ УРОВНЕЙ И ГАРДЕРОБОМ
+    // 10. УПРАВЛЕНИЕ ЭКРАНАМИ МЕНЮ И ВЫБОРОМ УРОВНЕЙ
     // =========================================================
     const mainMenuEl = document.getElementById('main-menu');
     const levelsScreenEl = document.getElementById('levels-screen');
-    const wardrobeScreenEl = document.getElementById('wardrobe-screen');
     const victoryScreenEl = document.getElementById('victory-screen');
 
     function closeAllOverlays() {
       mainMenuEl.classList.remove('active');
       levelsScreenEl.classList.remove('active');
-      wardrobeScreenEl.classList.remove('active');
       victoryScreenEl.classList.remove('active');
     }
 
@@ -2458,59 +2341,6 @@
       });
     }
 
-    function renderWardrobe() {
-      document.getElementById('wardrobe-acorns').textContent = `🌰 Доступно: ${saveData.acorns}`;
-      const grid = document.getElementById('hats-grid');
-      grid.innerHTML = '';
-
-      HATS_CATALOG.forEach((hat) => {
-        const owned = saveData.ownedHats.includes(hat.id);
-        const equipped = saveData.equippedHat === hat.id;
-
-        const card = document.createElement('div');
-        card.className = `hat-card ${equipped ? 'equipped' : ''}`;
-        let statusText = '';
-        if (equipped) statusText = 'НАДЕТО ✓';
-        else if (owned) statusText = 'НАДЕТЬ';
-        else statusText = `🌰 ${hat.price}`;
-
-        card.innerHTML = `
-          <div class="hat-icon">${hat.icon}</div>
-          <div class="hat-name">${hat.name}</div>
-          <div class="hat-status">${statusText}</div>
-        `;
-
-        card.addEventListener('click', () => {
-          if (equipped) {
-            sfx.playClick();
-            return;
-          }
-          if (owned) {
-            saveData.equippedHat = hat.id;
-            persistProgress();
-            buildHatMesh(hat.id);
-            sfx.playAcornPickup();
-            renderWardrobe();
-          } else if (saveData.acorns >= hat.price) {
-            saveData.acorns -= hat.price;
-            saveData.ownedHats.push(hat.id);
-            saveData.equippedHat = hat.id;
-            persistProgress();
-            buildHatMesh(hat.id);
-            updateHudCounters();
-            sfx.playVictory();
-            spawnParticles(pigPos, 0xffd32a, 18, 6);
-            renderWardrobe();
-          } else {
-            sfx.playThud(0.6);
-            showToast(`Нужно ${hat.price} 🌰!`);
-          }
-        });
-
-        grid.appendChild(card);
-      });
-    }
-
     document.getElementById('btn-play').addEventListener('click', () => {
       sfx.playClick();
       const targetIdx = Math.min(saveData.unlockedLevel - 1, LEVELS.length - 1);
@@ -2525,15 +2355,6 @@
     });
 
     document.getElementById('btn-levels-back').addEventListener('click', openMainMenu);
-
-    document.getElementById('btn-wardrobe').addEventListener('click', () => {
-      sfx.playClick();
-      closeAllOverlays();
-      renderWardrobe();
-      wardrobeScreenEl.classList.add('active');
-    });
-
-    document.getElementById('btn-wardrobe-back').addEventListener('click', openMainMenu);
 
     document.getElementById('btn-hud-menu').addEventListener('click', openMainMenu);
     document.getElementById('btn-hud-restart').addEventListener('click', () => {
@@ -2567,18 +2388,14 @@
 
       stepPhysics(dt, elapsed);
 
-      // Пункт 3: Никакого растяжения при натяжении и в полёте!
-      // Только краткое сплющивание (макс 12% на 0.12 сек) строго в момент столкновения с мгновенным возвратом в (1, 1, 1)
-      if (impactSquashTimer > 0) {
-        impactSquashTimer -= dt;
-        const t = Math.max(0, impactSquashTimer / 0.12);
-        pigSquashGroup.scale.set(
-          1 + (squashCurrent.x - 1) * t,
-          1 + (squashCurrent.y - 1) * t,
-          1 + (squashCurrent.z - 1) * t
-        );
+      // Пункт 3: Хряк всегда сохраняет круглые пропорции 1:1:1.
+      // При пузо-рыбке — только равномерный масштаб scale.setScalar(1.15) на 0.15 сек с плавным возвратом к 1.0
+      if (bellyPuffTimer > 0) {
+        bellyPuffTimer -= dt;
+        const ratio = Math.max(0, bellyPuffTimer / 0.15);
+        pigUniformScaleGroup.scale.setScalar(1.0 + 0.15 * ratio);
       } else {
-        pigSquashGroup.scale.set(1, 1, 1);
+        pigUniformScaleGroup.scale.setScalar(1.0);
       }
 
       // Обновление частиц
